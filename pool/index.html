@@ -656,8 +656,8 @@
                 return;
             }
             
-            // 显示最近20条记录
-            const recentHistory = extractionHistory.slice(-20).reverse();
+            // 显示最近50条记录
+            const recentHistory = extractionHistory.slice(-50).reverse();
             
             recentHistory.forEach(record => {
                 const historyItem = document.createElement('div');
@@ -704,6 +704,13 @@
                         
                         // 显示通知
                         showNotification(`已手动标记 ${studentName} 为已抽取`);
+
+                        const now = new Date();
+                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+                        extractionHistory.push({
+                            name: studentName,
+                            time: timeString
+                        });
                     }
                 }
             });
