@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级同学随机抽取系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 25px;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .panel-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title i {
+            color: #6a11cb;
+        }
+        
+        .extraction-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+        
+        .result-display {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        
+        .result-display:hover {
+            transform: scale(1.05);
+        }
+        
+        .result-name {
+            color: white;
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .primary-btn {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            flex: 1;
+            max-width: 200px;
+            justify-content: center;
+        }
+        
+        .secondary-btn {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+            flex: 1;
+            max-width: 200px;
+            justify-content: center;
+        }
+        
+        .danger-btn {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            color: white;
+            flex: 1;
+            max-width: 200px;
+            justify-content: center;
+        }
+        
+        .settings {
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .setting-item label {
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #6a11cb;
+        }
+        
+        input[type="number"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            width: 80px;
+            font-size: 1rem;
+        }
+        
+        .class-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        
+        .student-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .student-item:hover {
+            background: #e9ecef;
+        }
+        
+        .student-item.selected {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        
+        .student-item.excluded {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+            opacity: 0.7;
+        }
+        
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #6a11cb;
+        }
+        
+        .history-item:nth-child(odd) {
+            background: #f1f3f4;
+        }
+        
+        .history-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .history-time {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #6a11cb;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        footer {
+            color: white;
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            width: 100%;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transform: translateX(150%);
+            transition: transform 0.5s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .result-display {
+                width: 180px;
+                height: 180px;
+            }
+            
+            .result-name {
+                font-size: 1.8rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                max-width: 100%;
+                width: 100%;
+            }
+        }
+        
+        .animation-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+        
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 15s infinite linear;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-1000px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        .spinning {
+            animation: spin 0.1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .highlight {
+            animation: highlight 0.5s ease;
+        }
+        
+        @keyframes highlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="animation-area" id="animationArea"></div>
+    
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-users"></i> 班级同学随机抽取系统</h1>
+            <p class="subtitle">点击"开始抽取"按钮随机选择一名同学，支持排除已选同学和自定义抽取次数</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="panel" style="flex: 1.5;">
+                <h2 class="panel-title"><i class="fas fa-random"></i> 随机抽取</h2>
+                <div class="extraction-area">
+                    <div class="result-display" id="resultDisplay">
+                        <div class="result-name" id="resultName">等待抽取</div>
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="primary-btn" id="startBtn">
+                            <i class="fas fa-play"></i> 开始抽取
+                        </button>
+                        <button class="secondary-btn" id="stopBtn" disabled>
+                            <i class="fas fa-stop"></i> 停止抽取
+                        </button>
+                        <button class="danger-btn" id="resetBtn">
+                            <i class="fas fa-redo"></i> 重置记录
+                        </button>
+                    </div>
+                    
+                    <div class="settings">
+                        <div class="setting-item">
+                            <input type="checkbox" id="excludeToggle" checked>
+                            <label for="excludeToggle">排除已抽取的同学</label>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="extractCount">一次抽取人数：</label>
+                            <input type="number" id="extractCount" min="1" max="10" value="1">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalStudents">30</div>
+                        <div class="stat-label">班级人数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="extractedCount">0</div>
+                        <div class="stat-label">已抽取人数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="remainingCount">30</div>
+                        <div class="stat-label">剩余人数</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-list"></i> 班级名单</h2>
+                <div class="class-list">
+                    <div class="class-grid" id="classList">
+                        <!-- 学生名单将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-history"></i> 抽取历史</h2>
+                <div class="history-list" id="historyList">
+                    <!-- 历史记录将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>班级同学随机抽取系统 &copy; 2023 | 设计用于公平随机抽取班级同学</p>
+        </footer>
+    </div>
+    
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText">抽取成功！</span>
+    </div>
+
+    <script>
+        // 初始化班级同学名单（示例数据，可以替换）
+        const initialStudents = [
+          "刘鸿儒",
+          "熊洋柯",
+          "徐敏华",
+          "辜嘉盛",
+          "饶科宇",
+          "王一希",
+          "张博",
+          "杨朔",
+          "黄永锐",
+          "杨镇铭",
+          "张逸航",
+          "徐一凡",
+          "张家瑞",
+          "唐睿钒",
+          "胡皓添",
+          "程玺瑞",
+          "姚辰栩",
+          "李少渊",
+          "马高哲",
+          "胡泽宇",
+          "王文涵",
+          "黄晨杰",
+          "李国祯",
+          "曹语宸",
+          "刘奕乐",
+          "曹牧",
+          "颜玲宁",
+          "邓涵琦",
+          "刘峻嘉",
+          "龚雅萱",
+          "李嘉琪",
+          "刘迎奥",
+          "陈家睿",
+          "付昕睿"
+        ];
+        
+        // 应用状态
+        let students = [...initialStudents];
+        let extractedStudents = [];
+        let extractionHistory = [];
+        let isExtracting = false;
+        let extractionInterval;
+        let currentExtractionCount = 1;
+        
+        // DOM元素
+        const resultName = document.getElementById('resultName');
+        const resultDisplay = document.getElementById('resultDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const excludeToggle = document.getElementById('excludeToggle');
+        const extractCount = document.getElementById('extractCount');
+        const classList = document.getElementById('classList');
+        const historyList = document.getElementById('historyList');
+        const totalStudents = document.getElementById('totalStudents');
+        const extractedCount = document.getElementById('extractedCount');
+        const remainingCount = document.getElementById('remainingCount');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notificationText');
+        const animationArea = document.getElementById('animationArea');
+        
+        // 初始化页面
+        function initPage() {
+            // 创建背景动画元素
+            createBackgroundAnimation();
+            
+            // 更新班级名单显示
+            updateClassList();
+            
+            // 更新历史记录显示
+            updateHistoryList();
+            
+            // 更新统计数据
+            updateStats();
+            
+            // 设置事件监听器
+            setupEventListeners();
+        }
+        
+        // 创建背景动画
+        function createBackgroundAnimation() {
+            for (let i = 0; i < 20; i++) {
+                const circle = document.createElement('div');
+                circle.classList.add('circle');
+                
+                // 随机大小
+                const size = Math.random() * 100 + 50;
+                circle.style.width = `${size}px`;
+                circle.style.height = `${size}px`;
+                
+                // 随机位置
+                circle.style.left = `${Math.random() * 100}%`;
+                circle.style.top = `${Math.random() * 100}%`;
+                
+                // 随机动画延迟和持续时间
+                circle.style.animationDelay = `${Math.random() * 5}s`;
+                circle.style.animationDuration = `${15 + Math.random() * 20}s`;
+                
+                animationArea.appendChild(circle);
+            }
+        }
+        
+        // 更新班级名单显示
+        function updateClassList() {
+            classList.innerHTML = '';
+            
+            students.forEach(student => {
+                const studentItem = document.createElement('div');
+                studentItem.className = 'student-item';
+                studentItem.textContent = student;
+                studentItem.dataset.name = student;
+                
+                // 标记已被抽取的学生
+                if (extractedStudents.includes(student)) {
+                    studentItem.classList.add('excluded');
+                }
+                
+                classList.appendChild(studentItem);
+            });
+            
+            // 如果没有学生可抽取，显示提示
+            if (students.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.textContent = '所有同学都已被抽取！点击"重置记录"重新开始';
+                emptyMsg.style.gridColumn = '1 / -1';
+                emptyMsg.style.textAlign = 'center';
+                emptyMsg.style.padding = '20px';
+                emptyMsg.style.color = '#6c757d';
+                classList.appendChild(emptyMsg);
+            }
+        }
+        
+        // 更新历史记录显示
+        function updateHistoryList() {
+            historyList.innerHTML = '';
+            
+            if (extractionHistory.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.textContent = '暂无抽取记录';
+                emptyMsg.style.textAlign = 'center';
+                emptyMsg.style.padding = '20px';
+                emptyMsg.style.color = '#6c757d';
+                historyList.appendChild(emptyMsg);
+                return;
+            }
+            
+            // 显示最近20条记录
+            const recentHistory = extractionHistory.slice(-20).reverse();
+            
+            recentHistory.forEach(record => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                
+                const historyName = document.createElement('div');
+                historyName.className = 'history-name';
+                historyName.textContent = record.name;
+                
+                const historyTime = document.createElement('div');
+                historyTime.className = 'history-time';
+                historyTime.textContent = record.time;
+                
+                historyItem.appendChild(historyName);
+                historyItem.appendChild(historyTime);
+                historyList.appendChild(historyItem);
+            });
+        }
+        
+        // 更新统计数据
+        function updateStats() {
+            totalStudents.textContent = initialStudents.length;
+            extractedCount.textContent = extractedStudents.length;
+            remainingCount.textContent = students.length;
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            startBtn.addEventListener('click', startExtraction);
+            stopBtn.addEventListener('click', stopExtraction);
+            resetBtn.addEventListener('click', resetExtraction);
+            extractCount.addEventListener('change', updateExtractionCount);
+            
+            // 点击学生项可手动标记为已抽取
+            classList.addEventListener('click', function(e) {
+                if (e.target.classList.contains('student-item')) {
+                    const studentName = e.target.dataset.name;
+                    
+                    if (!extractedStudents.includes(studentName)) {
+                        extractedStudents.push(studentName);
+                        students = students.filter(s => s !== studentName);
+                        updateClassList();
+                        updateStats();
+                        
+                        // 显示通知
+                        showNotification(`已手动标记 ${studentName} 为已抽取`);
+                    }
+                }
+            });
+        }
+        
+        // 开始随机抽取
+        function startExtraction() {
+            if (isExtracting) return;
+            
+            // 检查是否还有学生可抽取
+            if (students.length === 0) {
+                showNotification('所有同学都已被抽取，请重置记录后继续', 'warning');
+                return;
+            }
+            
+            // 检查抽取人数是否超过剩余人数
+            currentExtractionCount = parseInt(extractCount.value);
+            if (currentExtractionCount > students.length) {
+                currentExtractionCount = students.length;
+                extractCount.value = students.length;
+                showNotification(`剩余人数不足，将只抽取 ${students.length} 人`, 'warning');
+            }
+            
+            isExtracting = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            resultDisplay.classList.add('spinning');
+            
+            // 开始随机抽取动画
+            extractionInterval = setInterval(() => {
+                // 随机显示一个学生名字
+                const randomIndex = Math.floor(Math.random() * students.length);
+                resultName.textContent = students[randomIndex];
+                
+                // 为当前显示的学生添加高亮效果
+                const currentStudent = resultName.textContent;
+                const studentItems = document.querySelectorAll('.student-item');
+                studentItems.forEach(item => {
+                    item.classList.remove('selected');
+                    if (item.dataset.name === currentStudent) {
+                        item.classList.add('selected');
+                    }
+                });
+            }, 50);
+        }
+        
+        // 停止随机抽取
+        function stopExtraction() {
+            if (!isExtracting) return;
+            
+            clearInterval(extractionInterval);
+            isExtracting = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            resultDisplay.classList.remove('spinning');
+            
+            // 确定抽取结果
+            let extracted = [];
+            for (let i = 0; i < currentExtractionCount; i++) {
+                if (students.length === 0) break;
+                
+                // 随机选择一个学生
+                const randomIndex = Math.floor(Math.random() * students.length);
+                const selectedStudent = students[randomIndex];
+                
+                // 添加到抽取结果
+                extracted.push(selectedStudent);
+                
+                // 如果排除模式开启，从待抽取列表中移除该学生
+                if (excludeToggle.checked) {
+                    students = students.filter(s => s !== selectedStudent);
+                    extractedStudents.push(selectedStudent);
+                }
+                
+                // 添加到历史记录
+                const now = new Date();
+                const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+                extractionHistory.push({
+                    name: selectedStudent,
+                    time: timeString
+                });
+            }
+            
+            // 显示抽取结果
+            if (extracted.length === 1) {
+                resultName.textContent = extracted[0];
+                showNotification(`成功抽取：${extracted[0]}`);
+            } else {
+                resultName.textContent = extracted.join('、');
+                showNotification(`成功抽取 ${extracted.length} 位同学`);
+            }
+            
+            // 更新显示
+            updateClassList();
+            updateHistoryList();
+            updateStats();
+            resultDisplay.classList.add('highlight');
+            
+            // 移除高亮效果
+            setTimeout(() => {
+                resultDisplay.classList.remove('highlight');
+                
+                // 移除所有学生的选中状态
+                const studentItems = document.querySelectorAll('.student-item');
+                studentItems.forEach(item => {
+                    item.classList.remove('selected');
+                });
+            }, 500);
+            
+            // 如果所有学生都已被抽取，显示提示
+            if (students.length === 0) {
+                setTimeout(() => {
+                    showNotification('所有同学都已被抽取！', 'info');
+                }, 800);
+            }
+        }
+        
+        // 重置抽取记录
+        function resetExtraction() {
+            if (isExtracting) {
+                clearInterval(extractionInterval);
+                isExtracting = false;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                resultDisplay.classList.remove('spinning');
+            }
+            
+            students = [...initialStudents];
+            extractedStudents = [];
+            extractionHistory = [];
+            resultName.textContent = '等待抽取';
+            
+            updateClassList();
+            updateHistoryList();
+            updateStats();
+            
+            showNotification('已重置所有抽取记录', 'info');
+        }
+        
+        // 更新抽取人数
+        function updateExtractionCount() {
+            let value = parseInt(extractCount.value);
+            
+            if (isNaN(value) || value < 1) {
+                value = 1;
+                extractCount.value = 1;
+            } else if (value > 10) {
+                value = 10;
+                extractCount.value = 10;
+            }
+            
+            currentExtractionCount = value;
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            notificationText.textContent = message;
+            
+            // 根据类型设置颜色
+            if (type === 'warning') {
+                notification.style.background = '#ffc107';
+            } else if (type === 'info') {
+                notification.style.background = '#17a2b8';
+            } else {
+                notification.style.background = '#28a745';
+            }
+            
+            // 显示通知
+            notification.classList.add('show');
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initPage);
+        
+        // 为了方便演示，添加一个全局函数来添加自定义学生
+        window.addStudent = function(name) {
+            if (name && name.trim() !== '') {
+                initialStudents.push(name.trim());
+                students.push(name.trim());
+                updateClassList();
+                updateStats();
+                showNotification(`已添加学生：${name.trim()}`);
+            }
+        };
+        
+        // 添加示例：可以向控制台输入 addStudent("新同学") 来添加学生
+        console.log('提示：可以使用 addStudent("姓名") 函数添加新同学到班级名单');
+    </script>
+</body>
+</html>
