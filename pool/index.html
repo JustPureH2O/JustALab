@@ -698,19 +698,20 @@
                     
                     if (!extractedStudents.includes(studentName)) {
                         extractedStudents.push(studentName);
-                        students = students.filter(s => s !== studentName);
-                        updateClassList();
-                        updateStats();
-                        
-                        // 显示通知
-                        showNotification(`已手动标记 ${studentName} 为已抽取`);
 
                         const now = new Date();
                         const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
                         extractionHistory.push({
                             name: studentName,
                             time: timeString
-                        });
+                        });       
+                        
+                        students = students.filter(s => s !== studentName);
+                        updateClassList();
+                        updateStats();
+                        
+                        // 显示通知
+                        showNotification(`已手动标记 ${studentName} 为已抽取`);
                     }
                 }
             });
