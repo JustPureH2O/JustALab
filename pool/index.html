@@ -1,1137 +1,164 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
+<html lang="zh-CN"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>高 2023 级一班点名器</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preload" href="https://img.justpureh2o.cn/fonts/HFSnakylines.woff2" as="font">
-    <style>
-        @font-face {
-            font-family: 'logo';
-            src: url("https://img.justpureh2o.cn/fonts/HFSnakylines.woff2");
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-        }
-
-        body:before {
-          position: fixed;
-          content: '';
-          top: 0;
-          right: 0;
-          left: 0;
-          bottom: 0;
-          opacity: 0.25;
-          -webkit-opacity: 0.25;
-          -moz-opacity: 0.25;
-          z-index: -1000;
-          background: url("https://img.justpureh2o.cn/image/backdrop.png");
-        }
-        
-        body {
-            color: #333;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .app {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 1250px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        header {
-            text-align: center;
-            color: white;
-            padding: 20px;
-            width: 100%;
-        }
-        
-        h1 {
-            color: #333;
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-        }
-        
-        .subtitle {
-            font-size: 1.1rem;
-            opacity: 0.9;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-        
-        .main-content {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-        }
-        
-        .panel {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-            padding: 25px;
-            flex: 1;
-            min-width: 300px;
-        }
-        
-        .panel-title {
-            font-size: 1.5rem;
-            color: #2c3e50;
-            margin-bottom: 20px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #f0f0f0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .panel-title i {
-            color: #6a11cb;
-        }
-        
-        .extraction-area {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 300px;
-        }
-        
-        .result-display {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            width: 200px;
-            height: 200px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-            position: relative;
-            overflow: hidden;
-            transition: transform 0.3s ease;
-        }
-        
-        .result-display:hover {
-            transform: scale(1.05);
-        }
-        
-        .result-name {
-            color: white;
-            font-size: 2.2rem;
-            font-weight: bold;
-            text-align: center;
-            padding: 20px;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        }
-        
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            justify-content: center;
-            width: 100%;
-            margin-top: 10px;
-        }
-        
-        button {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 50px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-        }
-        
-        button:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
-        }
-        
-        .primary-btn {
-            background: linear-gradient(to right, #6a11cb, #2575fc);
-            color: white;
-            flex: 1;
-            max-width: 200px;
-            justify-content: center;
-        }
-        
-        .secondary-btn {
-            background: #f8f9fa;
-            color: #495057;
-            border: 1px solid #dee2e6;
-            flex: 1;
-            max-width: 200px;
-            justify-content: center;
-        }
-        
-        .danger-btn {
-            background: linear-gradient(to right, #ff416c, #ff4b2b);
-            color: white;
-            flex: 1;
-            max-width: 200px;
-            justify-content: center;
-        }
-        
-        .settings {
-            margin-top: 25px;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        
-        .setting-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        
-        .setting-item label {
-            font-weight: 500;
-            color: #495057;
-        }
-        
-        input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: #6a11cb;
-        }
-        
-        input[type="number"] {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            width: 80px;
-            font-size: 1rem;
-        }
-        
-        .class-list {
-            max-height: 300px;
-            overflow-y: auto;
-            margin-top: 10px;
-            border: 1px solid #eee;
-            border-radius: 10px;
-            padding: 10px;
-        }
-        
-        .class-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-            gap: 10px;
-        }
-        
-        .student-item {
-            cursor: pointer;
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 8px;
-            text-align: center;
-            transition: all 0.2s;
-            border: 2px solid transparent;
-        }
-        
-        .student-item:hover {
-            background: #e9ecef;
-        }
-        
-        .student-item.selected {
-            background: #d4edda;
-            border-color: #28a745;
-            color: #155724;
-        }
-        
-        .student-item.excluded {
-            cursor: none;
-            background: #f8d7da;
-            border-color: #dc3545;
-            color: #721c24;
-            opacity: 0.7;
-        }
-
-        .student-item[data-boy] {
-            background: #9adfff;
-        }
-
-        .student-item[data-girl] {
-            background: #fac6ff;
-        }
-        
-        .history-list {
-            max-height: 300px;
-            overflow-y: auto;
-            margin-top: 10px;
-        }
-        
-        .history-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 15px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            border-left: 4px solid #6a11cb;
-        }
-        
-        .history-item:nth-child(odd) {
-            background: #f1f3f4;
-        }
-        
-        .history-name {
-            font-weight: 600;
-            font-size: 1.1rem;
-        }
-        
-        .history-time {
-            font-size: 0.9rem;
-            color: #6c757d;
-        }
-        
-        .stats {
-            display: flex;
-            justify-content: space-around;
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-        }
-        
-        .stat-item {
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: #000;
-        }
-        
-        #total {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: #000;
-        }
-
-        #boy {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #00aeff;
-        }
-
-        #girl {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #e900ff;
-        }
-        
-        .stat-label {
-            font-size: 0.9rem;
-            color: #666;
-        }
-        
-        footer {
-            color: white;
-            text-align: center;
-            margin-top: 30px;
-            padding: 20px;
-            font-size: 0.9rem;
-            opacity: 0.8;
-            width: 100%;
-        }
-        
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: #28a745;
-            color: white;
-            padding: 15px 25px;
-            border-radius: 8px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            z-index: 1000;
-            transform: translateX(150%);
-            transition: transform 0.5s ease;
-        }
-        
-        .notification.show {
-            transform: translateX(0);
-        }
-        
-        @media (max-width: 768px) {
-            .main-content {
-                flex-direction: column;
-            }
-            
-            .result-display {
-                width: 180px;
-                height: 180px;
-            }
-            
-            .result-name {
-                font-size: 1.8rem;
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-            
-            .controls {
-                flex-direction: column;
-                align-items: center;
-            }
-            
-            button {
-                max-width: 100%;
-                width: 100%;
-            }
-        }
-        
-        .animation-area {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            z-index: -1;
-        }
-        
-        .circle {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.1);
-            animation: float 15s infinite linear;
-        }
-        
-        @keyframes float {
-            0% {
-                transform: translateY(0) rotate(0deg);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(-1000px) rotate(720deg);
-                opacity: 0;
-            }
-        }
-        
-        .spinning {
-            animation: spin 0.1s linear infinite;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        .highlight {
-            animation: highlight 0.5s ease;
-        }
-        
-        @keyframes highlight {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-    </style>
+    <link rel="stylesheet" href="./pool.css">
     <link rel="shortcut icon" type="image/x-icon" href="https://justpureh2o.cn/favicon.jpg">
 </head>
 <body>
-    <div class="nav">
-        <span class="just-a-lab" style="font-family: 'logo'; font-size: 2rem;">JustALab</span>
+<script type="module" src="./bundle.js"></script>
+<div class="batch-popup-container hidden">
+    <div class="blank-area">
     </div>
-    <div class="app">
-        <div class="container">
-            <header>
-                <h1><i class="fas fa-users"></i> 一班点名器 第三代</h1>
-                <p class="subtitle" style="color:#000;">点击"开始抽取"按钮随机选择一名同学，支持分性别抽取、不重复抽取、批量抽取和手动指定</p>
-            </header>
+    <div class="batch-settings" id="batch-settings">
+        <div class="batch-title">
+            <span style="font-size: 2rem; font-weight: bold"><i class="fas fa-people-group"></i> 批量抽取 设置</span>
+        </div>
+        <div class="batch-adjust">
+            <div class="quantity-picker">
+                <div class="quantity-picker-control">
+                    <button class="small-btn" id="qp1u"><i class="fas fa-angle-up"></i></button>
+                </div>
+                <div class="quantity-picker-digit">
+                    <span class="picker-digit" id="qp1">0</span>
+                </div>
+                <div class="quantity-picker-control down">
+                    <button class="small-btn" id="qp1d"><i class="fas fa-angle-down"></i></button>
+                </div>
+            </div>
+            <div class="quantity-picker">
+                <div class="quantity-picker-control">
+                    <button class="small-btn" id="qp2u"><i class="fas fa-angle-up"></i></button>
+                </div>
+                <div class="quantity-picker-digit">
+                    <span class="picker-digit" id="qp2">1</span>
+                </div>
+                <div class="quantity-picker-control down">
+                    <button class="small-btn" id="qp2d"><i class="fas fa-angle-down"></i></button>
+                </div>
+            </div>
+        </div>
+        <br>
+        <div class="controls">
+            <input type="radio" name="gender" id="all" value="all" checked="checked">
+            <label for="all">全班抽取</label>
+            <input type="radio" name="gender" id="female" value="female">
+            <label for="all">抽取女生</label>
+            <input type="radio" name="gender" id="male" value="male">
+            <label for="all">抽取男生</label>
+        </div>
+        <br>
+        <div class="controls">
+            <button class="secondary-btn" id="cancelBatch">
+                <i class="fas fa-circle-xmark"></i> 取消抽取
+            </button>
+            <button class="primary-btn" id="confirmBatch">
+                <i class="fas fa-play"></i> 确认抽取
+            </button>
+        </div>
+    </div>
+</div>
+<div class="nav">
+    <span class="just-a-lab" style="font-family: 'logo'; font-size: 1.75rem">JustALab</span>
+</div>
+<div class="app">
 
-            <div class="main-content">
-                <div class="panel" style="flex: 1.5;">
-                    <h2 class="panel-title"><i class="fas fa-random"></i> 随机抽取</h2>
-                    <div class="extraction-area">
-                        <div class="result-display" id="resultDisplay">
-                            <div class="result-name" id="resultName">等待抽取</div>
-                        </div>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-users"></i> 一班点名器 第三代</h1>
+        </header>
 
-                        <div class="controls">
-                            <button class="primary-btn" id="startBtn">
-                                <i class="fas fa-play"></i> 开始抽取
-                            </button>
-                            <button class="secondary-btn" id="stopBtn" disabled>
-                                <i class="fas fa-stop"></i> 停止抽取
-                            </button>
-                            <button class="danger-btn" id="resetBtn">
-                                <i class="fas fa-redo"></i> 重置记录
-                            </button>
-                        </div>
-
-                        <div class="controls">
-                            <button class="secondary-btn" id="extractBoy">
-                                <i class="fas fa-child"></i> 抽取男生
-                            </button>
-                            <button class="secondary-btn" id="extractGirl">
-                                <i class="fas fa-child-dress"></i> 抽取女生
-                            </button>
-                        </div>
-
-                        <div class="controls">
-                            <button class="danger-btn" id="resetBoy">
-                                <i class="fas fa-redo"></i> 重置男生
-                            </button>
-                            <button class="danger-btn" id="resetGirl">
-                                <i class="fas fa-redo"></i> 重置女生
-                            </button>
-                        </div>
-
-                        <div class="settings">
-                            <div class="setting-item">
-                                <input type="checkbox" id="excludeToggle" checked>
-                                <label for="excludeToggle">排除已抽取的同学</label>
-                            </div>
-
-                            <div class="setting-item">
-                                <label for="extractCount">一次抽取人数：</label>
-                                <input type="number" id="extractCount" min="1" max="10" value="1">
-                            </div>
-                        </div>
+        <div class="main-content">
+            <div class="panel" style="flex: 1.5;">
+                <h2 class="panel-title"><i class="fas fa-random"></i> 随机抽取</h2>
+                <div class="extraction-area">
+                    <div class="result-display" id="resultDisplay">
+                        <div class="result-name" id="resultName">等待抽取</div>
                     </div>
 
-                    <div class="stats">
-                        <div class="stat-item">
-                            <div class="stat-value" id="totalStudents">
-                                <span id="total">34</span>/<span id=boys">28</span>/<span id="girl">6</span>
-                            </div>
-                            <div class="stat-label">班级人数</div>
+                    <div class="controls">
+                        <button class="primary-btn" id="startBtn">
+                            <i class="fas fa-play"></i> 单个抽取
+                        </button>
+                        <button class="primary-btn" id="batchBtn">
+                            <i class="fas fa-people-group"></i> 批量抽取
+                        </button>
+                    </div>
+
+                    <div class="controls">
+                        <button class="secondary-btn" id="extractBoy">
+                            <i class="fas fa-child"></i> 抽取男生
+                        </button>
+                        <button class="secondary-btn" id="extractGirl">
+                            <i class="fas fa-child-dress"></i> 抽取女生
+                        </button>
+                    </div>
+
+                    <div class="controls">
+                        <button class="danger-btn" id="resetBtn">
+                            <i class="fas fa-redo"></i> 重置记录
+                        </button>
+                        <button class="danger-btn" id="resetBoy">
+                            <i class="fas fa-redo"></i> 重置男生
+                        </button>
+                        <button class="danger-btn" id="resetGirl">
+                            <i class="fas fa-redo"></i> 重置女生
+                        </button>
+                    </div>
+
+                    <div class="settings">
+                        <div class="setting-item">
+                            <input type="checkbox" id="excludeToggle" checked="">
+                            <label for="excludeToggle">排除已抽取的同学</label>
                         </div>
-                        <div class="stat-item">
-                            <div class="stat-value" id="extractedCount">
-                                <span id="total">0</span>/<span id="boy">0</span>/<span id="girl">0</span>
-                            </div>
-                            <div class="stat-label">已抽总数</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-value" id="remainingCount">
-                                <span id="total">34</span>/<span id="boy">28</span>/<span id="girl">6</span>
-                            </div>
-                            <div class="stat-label">剩余人数</div>
-                        </div>
+
+<!--                        <div class="setting-item">-->
+<!--                            <label for="extractCount">一次抽取人数：</label>-->
+<!--                            <input type="number" id="extractCount" min="1" max="10" value="1">-->
+<!--                        </div>-->
                     </div>
                 </div>
 
-                <div class="panel">
-                    <h2 class="panel-title"><i class="fas fa-list"></i> 班级名单</h2>
-                    <div class="class-list">
-                        <div class="class-grid" id="classList">
-                            <!-- 学生名单将通过JavaScript动态生成 -->
-                        </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalStudents"><span class="total">34</span>/<span class="boy">28</span>/<span class="girl">6</span></div>
+                        <div class="stat-label">班级人数</div>
                     </div>
-                </div>
-
-                <div class="panel">
-                    <h2 class="panel-title"><i class="fas fa-history"></i> 抽取历史</h2>
-                    <div class="history-list" id="historyList">
-                        <!-- 历史记录将通过JavaScript动态生成 -->
+                    <div class="stat-item">
+                        <div class="stat-value" id="extractedCount"><span class="total">0</span>/<span class="boy">0</span>/<span class="girl">0</span></div>
+                        <div class="stat-label">已抽总数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="remainingCount"><span class="total">34</span>/<span class="boy">28</span>/<span class="girl">6</span></div>
+                        <div class="stat-label">剩余人数</div>
                     </div>
                 </div>
             </div>
 
-            <footer>
-                <p style="color:#000;">Made with the exhilarating collaboration between JustPureH2O and DeepSeek</p>
-            </footer>
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-list"></i> 班级名单</h2>
+                <div class="class-list">
+                    <div class="class-grid" id="classList"><div class="student-item" data-name="刘鸿儒" data-boy="">刘鸿儒</div><div class="student-item" data-name="熊洋柯" data-boy="">熊洋柯</div><div class="student-item" data-name="徐敏华" data-girl="">徐敏华</div><div class="student-item" data-name="辜嘉盛" data-boy="">辜嘉盛</div><div class="student-item" data-name="饶科宇" data-boy="">饶科宇</div><div class="student-item" data-name="王一希" data-girl="">王一希</div><div class="student-item" data-name="张博" data-boy="">张博</div><div class="student-item" data-name="杨朔" data-boy="">杨朔</div><div class="student-item" data-name="黄永锐" data-boy="">黄永锐</div><div class="student-item" data-name="杨镇铭" data-boy="">杨镇铭</div><div class="student-item" data-name="张逸航" data-boy="">张逸航</div><div class="student-item" data-name="徐一凡" data-boy="">徐一凡</div><div class="student-item" data-name="张家瑞" data-boy="">张家瑞</div><div class="student-item" data-name="唐睿钒" data-boy="">唐睿钒</div><div class="student-item" data-name="胡皓添" data-boy="">胡皓添</div><div class="student-item" data-name="程玺瑞" data-boy="">程玺瑞</div><div class="student-item" data-name="姚辰栩" data-boy="">姚辰栩</div><div class="student-item" data-name="李少渊" data-boy="">李少渊</div><div class="student-item" data-name="马高哲" data-boy="">马高哲</div><div class="student-item" data-name="胡泽宇" data-boy="">胡泽宇</div><div class="student-item" data-name="王文涵" data-boy="">王文涵</div><div class="student-item" data-name="黄晨杰" data-boy="">黄晨杰</div><div class="student-item" data-name="李国祯" data-boy="">李国祯</div><div class="student-item" data-name="曹语宸" data-boy="">曹语宸</div><div class="student-item" data-name="刘奕乐" data-girl="">刘奕乐</div><div class="student-item" data-name="曹牧" data-boy="">曹牧</div><div class="student-item" data-name="颜玲宁" data-girl="">颜玲宁</div><div class="student-item" data-name="邓涵琦" data-boy="">邓涵琦</div><div class="student-item" data-name="刘峻嘉" data-boy="">刘峻嘉</div><div class="student-item" data-name="龚雅萱" data-girl="">龚雅萱</div><div class="student-item" data-name="李嘉琪" data-boy="">李嘉琪</div><div class="student-item" data-name="刘迎奥" data-boy="">刘迎奥</div><div class="student-item" data-name="陈家睿" data-boy="">陈家睿</div><div class="student-item" data-name="付昕睿" data-girl="">付昕睿</div></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-history"></i> 抽取历史</h2>
+                <div class="history-list" id="historyList"><div style="text-align: center; padding: 20px; color: rgb(108, 117, 125);">暂无抽取记录</div></div>
+            </div>
         </div>
 
-        <div class="notification" id="notification">
-            <i class="fas fa-check-circle"></i>
-            <span id="notificationText">抽取成功！</span>
-        </div>
+        <footer>
+            <p style="color:#000;">Made with the exhilarating collaboration between JustPureH2O and DeepSeek</p>
+        </footer>
     </div>
-    <script>
-        // 初始化班级同学名单（示例数据，可以替换）
-        const initialStudents = [
-          ["刘鸿儒", 0],
-          ["熊洋柯", 0],
-          ["徐敏华", 1],
-          ["辜嘉盛", 0],
-          ["饶科宇", 0],
-          ["王一希", 1],
-          ["张博", 0],
-          ["杨朔", 0],
-          ["黄永锐", 0],
-          ["杨镇铭", 0],
-          ["张逸航", 0],
-          ["徐一凡", 0],
-          ["张家瑞", 0],
-          ["唐睿钒", 0],
-          ["胡皓添", 0],
-          ["程玺瑞", 0],
-          ["姚辰栩", 0],
-          ["李少渊", 0],
-          ["马高哲", 0],
-          ["胡泽宇", 0],
-          ["王文涵", 0],
-          ["黄晨杰", 0],
-          ["李国祯", 0],
-          ["曹语宸", 0],
-          ["刘奕乐", 1],
-          ["曹牧", 0],
-          ["颜玲宁", 1],
-          ["邓涵琦", 0],
-          ["刘峻嘉", 0],
-          ["龚雅萱", 1],
-          ["李嘉琪", 0],
-          ["刘迎奥", 0],
-          ["陈家睿", 0],
-          ["付昕睿", 1],
-        ];
-        
-        // 应用状态
-        let students = [...initialStudents];
-        let boys = [], girls = [];
-        let extractedStudents = [];
-        let extractionHistory = [];
-        let isExtracting = false;
-        let extractionInterval;
-        let currentExtractionCount = 1;
-        
-        // DOM元素
-        const resultName = document.getElementById('resultName');
-        const resultDisplay = document.getElementById('resultDisplay');
-        const startBtn = document.getElementById('startBtn');
-        const stopBtn = document.getElementById('stopBtn');
-        const extractBoy = document.getElementById('extractBoy');
-        const extractGirl = document.getElementById('extractGirl');
-        const resetBtn = document.getElementById('resetBtn');
-        const resetBoy = document.getElementById('resetBoy');
-        const resetGirl = document.getElementById('resetGirl');
-        const excludeToggle = document.getElementById('excludeToggle');
-        const extractCount = document.getElementById('extractCount');
-        const classList = document.getElementById('classList');
-        const historyList = document.getElementById('historyList');
-        const totalStudents = document.getElementById('totalStudents');
-        const extractedCount = document.getElementById('extractedCount');
-        const remainingCount = document.getElementById('remainingCount');
-        const notification = document.getElementById('notification');
-        const notificationText = document.getElementById('notificationText');
-        const animationArea = document.getElementById('animationArea');
 
-        // 性别参数
-        let gender = -1;
-        
-        // 初始化页面
-        function initPage() {
-            // 初始化男女生名单
-            students.forEach(student => {
-                if (student[1]) {
-                    girls.push(student);
-                } else {
-                    boys.push(student);
-                }
-            });
-
-            // 更新班级名单显示
-            updateClassList();
-            
-            // 更新历史记录显示
-            updateHistoryList();
-            
-            // 更新统计数据
-            updateStats();
-            
-            // 设置事件监听器
-            setupEventListeners();
-        }
-        
-        // 更新班级名单显示
-        function updateClassList() {
-            classList.innerHTML = '';
-            
-            students.forEach(student => {
-                const studentItem = document.createElement('div');
-                studentItem.className = `student-item`;
-                studentItem.textContent = student[0];
-                studentItem.dataset.name = student[0];
-                if (student[1]) {
-                    studentItem.dataset.girl = '';
-                } else {
-                    studentItem.dataset.boy = '';
-                }
-                
-                // 标记已被抽取的学生
-                if (extractedStudents.includes(student)) {
-                    studentItem.classList.add('excluded');
-                }
-
-                classList.appendChild(studentItem);
-            });
-            
-            // 如果没有学生可抽取，显示提示
-            if (students.length === 0) {
-                const emptyMsg = document.createElement('div');
-                emptyMsg.textContent = '所有同学都已被抽取！点击"重置记录"重新开始';
-                emptyMsg.style.gridColumn = '1 / -1';
-                emptyMsg.style.textAlign = 'center';
-                emptyMsg.style.padding = '20px';
-                emptyMsg.style.color = '#6c757d';
-                classList.appendChild(emptyMsg);
-            }
-        }
-        
-        // 更新历史记录显示
-        function updateHistoryList() {
-            historyList.innerHTML = '';
-            
-            if (extractionHistory.length === 0) {
-                const emptyMsg = document.createElement('div');
-                emptyMsg.textContent = '暂无抽取记录';
-                emptyMsg.style.textAlign = 'center';
-                emptyMsg.style.padding = '20px';
-                emptyMsg.style.color = '#6c757d';
-                historyList.appendChild(emptyMsg);
-                return;
-            }
-            
-            // 显示最近50条记录
-            const recentHistory = extractionHistory.slice(-50).reverse();
-            
-            recentHistory.forEach(record => {
-                const historyItem = document.createElement('div');
-                historyItem.className = 'history-item';
-                
-                const historyName = document.createElement('div');
-                historyName.className = 'history-name';
-                historyName.textContent = record.name;
-                
-                const historyTime = document.createElement('div');
-                historyTime.className = 'history-time';
-                historyTime.textContent = record.time;
-                
-                historyItem.appendChild(historyName);
-                historyItem.appendChild(historyTime);
-                historyList.appendChild(historyItem);
-            });
-        }
-        
-        // 更新统计数据
-        function updateStats() {
-            totalStudents.innerHTML = `<span id="total">34</span>/<span id="boy">28</span>/<span id="girl">6</span>`;
-            extractedCount.innerHTML = `<span id="total">${extractedStudents.length}</span>/<span id="boy">${28 - boys.length}</span>/<span id="girl">${6 - girls.length}</span>`;
-            remainingCount.innerHTML = `<span id="total">${students.length}</span>/<span id="boy">${boys.length}</span>/<span id="girl">${girls.length}</span>`;
-        }
-        
-        // 设置事件监听器
-        function setupEventListeners() {
-            startBtn.addEventListener('click', () => {gender = -1; startExtraction();});
-            stopBtn.addEventListener('click', stopExtraction);
-            resetBtn.addEventListener('click', () => {gender = -1; resetExtraction();});
-            extractBoy.addEventListener('click', () => {gender = 0; startExtraction();});
-            extractGirl.addEventListener('click', () => {gender = 1; startExtraction();});
-            resetBoy.addEventListener('click', () => {gender = 0; resetExtraction();});
-            resetGirl.addEventListener('click', () => {gender = 1; resetExtraction();});
-            extractCount.addEventListener('change', updateExtractionCount);
-            
-            // 点击学生项可手动标记为已抽取
-            classList.addEventListener('click', function(e) {
-                if (e.target.classList.contains('student-item')) {
-                    const temp = [`${e.target.dataset.name.toString()}`, e.target.dataset.boy !== undefined ? 0 : 1];
-                    let student = [];
-
-                    // JavaScript 我阐述你的梦 100 遍
-                    students.forEach(item => {
-                       if (item[0] === temp[0] && item[1] === temp[1]) {
-                           student = item;
-                       }
-                    });
-
-                    if (excludeToggle.checked) {
-                        students = students.filter(s => s !== student);
-                        boys = boys.filter(s => s !== student);
-                        girls = girls.filter(s => s !== student);
-                        extractedStudents.push(student);
-                    }
-                    
-                    const now = new Date();
-                    const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-                    extractionHistory.push({
-                        name: `（手动指定）${student[0]}`,
-                        time: timeString
-                    });
-                    
-                    updateHistoryList();
-                    updateClassList();
-                    updateStats();
-
-                    // 显示通知
-                    showNotification(`已手动标记 ${student[0]} 为已抽取`);
-                }
-            });
-        }
-        
-        // 开始随机抽取
-        function startExtraction() {
-            if (isExtracting) return;
-            
-            // 检查是否还有学生可抽取
-            if (students.length === 0) {
-                showNotification('所有同学都已被抽取，请重置任意记录后继续', 'warning');
-                return;
-            }
-
-            if (gender === 0 && boys.length === 0) {
-                showNotification('所有男生都已被抽取，请重置班级记录或男生记录后继续', 'warning');
-                return;
-            }
-
-            if (gender === 1 && girls.length === 0) {
-                showNotification('所有女生都已被抽取，请重置班级记录或女生记录后继续', 'warning');
-                return;
-            }
-
-            isExtracting = true;
-            startBtn.disabled = true;
-            extractBoy.disabled = true;
-            extractGirl.disabled = true;
-            stopBtn.disabled = false;
-            resultDisplay.classList.add('spinning');
-
-            // 检查抽取人数是否超过剩余人数
-            currentExtractionCount = parseInt(extractCount.value);
-
-            switch (gender) {
-                case -1:
-                    if (currentExtractionCount > students.length) {
-                        currentExtractionCount = students.length;
-                        extractCount.value = students.length;
-                        showNotification(`剩余人数不足，将只抽取 ${students.length} 人`, 'warning');
-                    }
-                    // 开始随机抽取动画
-                    extractionInterval = setInterval(() => {
-                        // 随机显示一个学生名字
-                        const randomIndex = Math.floor(Math.random() * students.length);
-                        resultName.textContent = students[randomIndex][0];
-
-                        // 为当前显示的学生添加高亮效果
-                        const currentStudent = resultName.textContent;
-                        const studentItems = document.querySelectorAll('.student-item');
-                        studentItems.forEach(item => {
-                            item.classList.remove('selected');
-                            if (item.dataset.name === currentStudent) {
-                                item.classList.add('selected');
-                            }
-                        });
-                    }, 50);
-                    break;
-                case 0:
-                    if (currentExtractionCount > boys.length) {
-                        currentExtractionCount = boys.length;
-                        extractCount.value = boys.length;
-                        showNotification(`剩余男生不足，将只抽取 ${boys.length} 人`, 'warning');
-                    }
-                    // 开始随机抽取动画
-                    extractionInterval = setInterval(() => {
-                        // 随机显示一个学生名字
-                        const randomIndex = Math.floor(Math.random() * boys.length);
-                        resultName.textContent = boys[randomIndex][0];
-
-                        // 为当前显示的学生添加高亮效果
-                        const currentStudent = resultName.textContent;
-                        const studentItems = document.querySelectorAll('.student-item');
-                        studentItems.forEach(item => {
-                            item.classList.remove('selected');
-                            if (item.dataset.name === currentStudent) {
-                                item.classList.add('selected');
-                            }
-                        });
-                    }, 50);
-                    break;
-                case 1:
-                    if (currentExtractionCount > girls.length) {
-                        currentExtractionCount = girls.length;
-                        extractCount.value = girls.length;
-                        showNotification(`剩余女生不足，将只抽取 ${girls.length} 人`, 'warning');
-                    }
-                    // 开始随机抽取动画
-                    extractionInterval = setInterval(() => {
-                        // 随机显示一个学生名字
-                        const randomIndex = Math.floor(Math.random() * girls.length);
-                        resultName.textContent = girls[randomIndex][0];
-
-                        // 为当前显示的学生添加高亮效果
-                        const currentStudent = resultName.textContent;
-                        const studentItems = document.querySelectorAll('.student-item');
-                        studentItems.forEach(item => {
-                            item.classList.remove('selected');
-                            if (item.dataset.name === currentStudent) {
-                                item.classList.add('selected');
-                            }
-                        });
-                    }, 50);
-                    break;
-            }
-        }
-        
-        // 停止随机抽取
-        function stopExtraction() {
-            if (!isExtracting) return;
-            
-            clearInterval(extractionInterval);
-            isExtracting = false;
-            startBtn.disabled = false;
-            extractBoy.disabled = false;
-            extractGirl.disabled = false;
-            stopBtn.disabled = true;
-            resultDisplay.classList.remove('spinning');
-            
-            // 确定抽取结果
-            let extracted = [];
-            switch (gender) {
-                case -1:
-                    for (let i = 0; i < currentExtractionCount; i++) {
-                        if (students.length === 0) break;
-
-                        // 随机选择一个学生
-                        const randomIndex = Math.floor(Math.random() * students.length);
-                        const selectedStudent = students[randomIndex];
-
-                        // 添加到抽取结果
-                        extracted.push(selectedStudent);
-
-                        // 如果排除模式开启，从待抽取列表中移除该学生
-                        if (excludeToggle.checked) {
-                            students = students.filter(s => s !== selectedStudent);
-                            boys = boys.filter(s => s !== selectedStudent);
-                            girls = girls.filter(s => s !== selectedStudent);
-                            extractedStudents.push(selectedStudent);
-                        }
-
-                        // 添加到历史记录
-                        const now = new Date();
-                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-                        extractionHistory.push({
-                            name: `${(currentExtractionCount > 1 ? `（批量 ${currentExtractionCount} 人）` : '') + selectedStudent[0]}`,
-                            time: timeString
-                        });
-                    }
-                    break;
-                case 0:
-                    for (let i = 0; i < currentExtractionCount; i++) {
-                        if (boys.length === 0) break;
-
-                        // 随机选择一个学生
-                        const randomIndex = Math.floor(Math.random() * boys.length);
-                        const selectedStudent = boys[randomIndex];
-
-                        // 添加到抽取结果
-                        extracted.push(selectedStudent);
-
-                        // 如果排除模式开启，从待抽取列表中移除该学生
-                        if (excludeToggle.checked) {
-                            students = students.filter(s => s !== selectedStudent);
-                            boys = boys.filter(s => s !== selectedStudent);
-                            extractedStudents.push(selectedStudent);
-                        }
-
-                        // 添加到历史记录
-                        const now = new Date();
-                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-                        extractionHistory.push({
-                            name: `${(currentExtractionCount > 1 ? `（男生 ${currentExtractionCount} 人）` : '') + selectedStudent[0]}`,
-                            time: timeString
-                        });
-                    }
-                    break;
-                case 1:
-                    for (let i = 0; i < currentExtractionCount; i++) {
-                        if (girls.length === 0) break;
-
-                        // 随机选择一个学生
-                        const randomIndex = Math.floor(Math.random() * girls.length);
-                        const selectedStudent = girls[randomIndex];
-
-                        // 添加到抽取结果
-                        extracted.push(selectedStudent);
-
-                        // 如果排除模式开启，从待抽取列表中移除该学生
-                        if (excludeToggle.checked) {
-                            students = students.filter(s => s !== selectedStudent);
-                            girls = girls.filter(s => s !== selectedStudent);
-                            extractedStudents.push(selectedStudent);
-                        }
-
-                        // 添加到历史记录
-                        const now = new Date();
-                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-                        extractionHistory.push({
-                            name: `${(currentExtractionCount > 1 ? `（女生 ${currentExtractionCount} 人）` : '') + selectedStudent[0]}`,
-                            time: timeString
-                        });
-                    }
-                    break;
-            }
-
-            
-            // 显示抽取结果
-            if (extracted.length === 1) {
-                resultName.textContent = extracted[0][0];
-                showNotification(`成功抽取：${extracted[0][0]}`);
-            } else {
-                resultName.textContent = `详见记录`;
-                showNotification(`成功抽取 ${extracted.length} 位同学`);
-            }
-            
-            // 更新显示
-            updateClassList();
-            updateHistoryList();
-            updateStats();
-            resultDisplay.classList.add('highlight');
-            
-            // 移除高亮效果
-            setTimeout(() => {
-                resultDisplay.classList.remove('highlight');
-                
-                // 移除所有学生的选中状态
-                const studentItems = document.querySelectorAll('.student-item');
-                studentItems.forEach(item => {
-                    item.classList.remove('selected');
-                });
-            }, 500);
-            
-            // 如果所有学生都已被抽取，显示提示
-            if (students.length === 0) {
-                setTimeout(() => {
-                    showNotification('所有同学都已被抽取！', 'info');
-                }, 800);
-            }
-        }
-        
-        // 重置抽取记录
-        function resetExtraction() {
-            if (isExtracting) {
-                clearInterval(extractionInterval);
-                isExtracting = false;
-                startBtn.disabled = false;
-                extractBoy.disabled = false;
-                extractGirl.disabled = false;
-                stopBtn.disabled = true;
-                resultDisplay.classList.remove('spinning');
-            }
-
-            switch (gender) {
-                case -1:
-                    students = [...initialStudents];
-                    students.forEach(student => {
-                       if (student[1]) {
-                           if (!girls.includes(student)) {
-                               girls.push(student);
-                           }
-                       } else {
-                           if (!boys.includes(student)) {
-                               boys.push(student);
-                           }
-                       }
-                    });
-                    showNotification('已重置所有抽取记录', 'info');
-                    break;
-                case 0:
-                    initialStudents.forEach(student => {
-                        if (!student[1]) {
-                            if (!students.includes(student)) {
-                                students.push(student);
-                            }
-                            if (!boys.includes(student)) {
-                                boys.push(student);
-                            }
-                        }
-                    });
-                    showNotification('已重置男生抽取记录', 'info');
-                    break;
-                case 1:
-                    initialStudents.forEach(student => {
-                        if (student[1]) {
-                            if (!students.includes(student)) {
-                                students.push(student);
-                            }
-                            if (!girls.includes(student)) {
-                                girls.push(student);
-                            }
-                        }
-                    });
-                    showNotification('已重置女生抽取记录', 'info');
-                    break;
-            }
-            extractedStudents = [];
-            extractionHistory = [];
-            resultName.textContent = '等待抽取';
-            
-            updateClassList();
-            updateHistoryList();
-            updateStats();
-        }
-        
-        // 更新抽取人数
-        function updateExtractionCount() {
-            let value = parseInt(extractCount.value);
-            
-            if (isNaN(value) || value < 1) {
-                value = 1;
-                extractCount.value = 1;
-            } else if (value > students.length) {
-                value = students.length;
-                extractCount.value = students.length;
-            }
-            
-            currentExtractionCount = value;
-        }
-        
-        // 显示通知
-        function showNotification(message, type = 'success') {
-            notificationText.textContent = message;
-            
-            // 根据类型设置颜色
-            if (type === 'warning') {
-                notification.style.background = '#ffc107';
-            } else if (type === 'info') {
-                notification.style.background = '#17a2b8';
-            } else {
-                notification.style.background = '#28a745';
-            }
-            
-            // 显示通知
-            notification.classList.add('show');
-            
-            // 3秒后隐藏
-            setTimeout(() => {
-                notification.classList.remove('show');
-            }, 3000);
-        }
-        
-        // 页面加载完成后初始化
-        document.addEventListener('DOMContentLoaded', initPage);
-        console.log('JavaScript 我阐述你的对象比较机制！！！！！');
-    </script>
-</body>
-</html>
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText">抽取成功！</span>
+    </div>
+</div>
+</body></html>
