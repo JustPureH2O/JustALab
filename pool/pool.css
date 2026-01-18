@@ -1,7 +1,7 @@
-/*@font-face {*/
-/*    font-family: 'logo';*/
-/*    src: url("https://img.justpureh2o.cn/fonts/HFSnakylines.woff2");*/
-/*}*/
+@font-face {
+    font-family: 'logo';
+    src: url("https://img.justpureh2o.cn/fonts/HFSnakylines.woff2");
+}
 
 * {
     margin: 0;
@@ -22,7 +22,7 @@ body:before {
     -webkit-opacity: 0.25;
     -moz-opacity: 0.25;
     z-index: -1000;
-    /*background: url("https://img.justpureh2o.cn/image/backdrop.png");*/
+    background: url("https://img.justpureh2o.cn/image/backdrop.png");
 }
 
 body {
@@ -540,4 +540,5 @@ footer {
     0% { transform: scale(1); }
     50% { transform: scale(1.1); }
     100% { transform: scale(1); }
+
 }
