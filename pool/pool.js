@@ -72,31 +72,13 @@ const notificationText = document.getElementById('notificationText');
 // 性别参数
 let gender = -1;
 
-async function getHistoryFromDB() {
-    const data = await fetch(`https://erqugoyutdaoczqcjosv.supabase.co/rest/v1/countries`, {
-        headers: {
-            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVycXVnb3l1dGRhb2N6cWNqb3N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3MDE1ODIsImV4cCI6MjA4NDI3NzU4Mn0.M3OAMy_3FQ5X7UE7ojeTwZgSRMHTTz1EIj8NLZN13Bk'
-        }
-    })
-        .then(res => {
-            res.json();
-            console.log(res);
-        })
-        .catch(error => {
-            // Handle error
-        });
-}
-
 function shuffle(arr) {
     return arr.sort(() => Math.random() - 0.5);
 }
 
-// 初始化页面
-async function initPage() {
+function initPage() {
     // 打乱增加随机性
     shuffle(students);
-    // 从数据库获取历史记录
-    await getHistoryFromDB();
     // 初始化男女生名单
     students.forEach(student => {
         if (student[1]) {
@@ -169,7 +151,7 @@ function updateHistoryList() {
     }
 
     // 显示最近50条记录
-    const recentHistory = extractionHistory.slice(-50).reverse();
+    const recentHistory = extractionHistory.slice(-150).reverse();
 
     recentHistory.forEach(record => {
         const historyItem = document.createElement('div');
@@ -245,43 +227,6 @@ function setupEventListeners() {
         gender = 1;
         resetExtraction();
     });
-
-    // 不再支持手动指定
-    // // 点击学生项可手动标记为已抽取
-    // classList.addEventListener('click', function(e) {
-    //     if (e.target.classList.contains('student-item')) {
-    //         const temp = [`${e.target.dataset.name.toString()}`, e.target.dataset.boy !== undefined ? 0 : 1];
-    //         let student = [];
-    //
-    //         // JavaScript 我阐述你的梦 100 遍
-    //         students.forEach(item => {
-    //             if (item[0] === temp[0] && item[1] === temp[1]) {
-    //                 student = item;
-    //             }
-    //         });
-    //
-    //         if (excludeToggle.checked) {
-    //             students = students.filter(s => s !== student);
-    //             boys = boys.filter(s => s !== student);
-    //             girls = girls.filter(s => s !== student);
-    //             extractedStudents.push(student);
-    //         }
-    //
-    //         const now = new Date();
-    //         const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    //         extractionHistory.push({
-    //             name: `（手动指定）${student[0]}`,
-    //             time: timeString
-    //         });
-    //
-    //         updateHistoryList();
-    //         updateClassList();
-    //         updateStats();
-    //
-    //         // 显示通知
-    //         showNotification(`已手动标记 ${student[0]} 为已抽取`);
-    //     }
-    // });
 }
 
 // 开始随机抽取
@@ -312,7 +257,7 @@ function startExtraction() {
 
     switch (gender) {
         case -1:
-            if (currentExtractionCount > students.length) {
+            if (!excludeToggle.checked && currentExtractionCount > students.length) {
                 currentExtractionCount = students.length;
                 document.getElementById('qp1').textContent = `${Math.floor(students.length / 10)}`;
                 document.getElementById('qp2').textContent = `${students.length % 10}`;
@@ -336,7 +281,7 @@ function startExtraction() {
             }, 50);
             break;
         case 0:
-            if (currentExtractionCount > boys.length) {
+            if (!excludeToggle.checked && currentExtractionCount > boys.length) {
                 currentExtractionCount = boys.length;
                 document.getElementById('qp1').textContent = `${Math.floor(boys.length / 10)}`;
                 document.getElementById('qp2').textContent = `${boys.length % 10}`;
@@ -360,7 +305,7 @@ function startExtraction() {
             }, 50);
             break;
         case 1:
-            if (currentExtractionCount > girls.length) {
+            if (!excludeToogle.checked && currentExtractionCount > girls.length) {
                 currentExtractionCount = girls.length;
                 document.getElementById('qp1').textContent = `${Math.floor(girls.length / 10)}`;
                 document.getElementById('qp2').textContent = `${girls.length % 10}`;
@@ -641,3 +586,4 @@ function doBatch() {
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', initPage);
 console.log('JavaScript 我阐述你的对象比较机制！！！！！');
+
