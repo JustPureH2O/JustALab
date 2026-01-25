@@ -257,7 +257,7 @@ function startExtraction() {
 
     switch (gender) {
         case -1:
-            if (!excludeToggle.checked && currentExtractionCount > students.length) {
+            if (excludeToggle.checked && currentExtractionCount > students.length) {
                 currentExtractionCount = students.length;
                 document.getElementById('qp1').textContent = `${Math.floor(students.length / 10)}`;
                 document.getElementById('qp2').textContent = `${students.length % 10}`;
@@ -281,7 +281,7 @@ function startExtraction() {
             }, 50);
             break;
         case 0:
-            if (!excludeToggle.checked && currentExtractionCount > boys.length) {
+            if (excludeToggle.checked && currentExtractionCount > boys.length) {
                 currentExtractionCount = boys.length;
                 document.getElementById('qp1').textContent = `${Math.floor(boys.length / 10)}`;
                 document.getElementById('qp2').textContent = `${boys.length % 10}`;
@@ -305,7 +305,7 @@ function startExtraction() {
             }, 50);
             break;
         case 1:
-            if (!excludeToogle.checked && currentExtractionCount > girls.length) {
+            if (excludeToogle.checked && currentExtractionCount > girls.length) {
                 currentExtractionCount = girls.length;
                 document.getElementById('qp1').textContent = `${Math.floor(girls.length / 10)}`;
                 document.getElementById('qp2').textContent = `${girls.length % 10}`;
@@ -586,4 +586,5 @@ function doBatch() {
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', initPage);
 console.log('JavaScript 我阐述你的对象比较机制！！！！！');
+
 
