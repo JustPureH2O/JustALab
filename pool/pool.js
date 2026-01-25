@@ -444,6 +444,7 @@ function stopExtraction() {
         showNotification(`成功抽取 ${extracted.length} 位同学`);
     }
 
+    shuffle(students);
     // 更新显示
     updateClassList();
     updateHistoryList();
@@ -586,5 +587,6 @@ function doBatch() {
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', initPage);
 console.log('JavaScript 我阐述你的对象比较机制！！！！！');
+
 
 
