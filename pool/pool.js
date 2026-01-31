@@ -305,7 +305,7 @@ function startExtraction() {
             }, 50);
             break;
         case 1:
-            if (excludeToogle.checked && currentExtractionCount > girls.length) {
+            if (excludeToggle.checked && currentExtractionCount > girls.length) {
                 currentExtractionCount = girls.length;
                 document.getElementById('qp1').textContent = `${Math.floor(girls.length / 10)}`;
                 document.getElementById('qp2').textContent = `${girls.length % 10}`;
@@ -573,7 +573,10 @@ function closeBatchPopup() {
 
 function doBatch() {
     let count = parseInt(document.getElementById('qp1').textContent) * 10 + parseInt(document.getElementById('qp2').textContent);
-    if (count === 0) count = 1;
+    if (count === 0) {
+        document.getElementById('qp2').textContent = '1';
+        count = 1;
+    }
 
     gender = -1;
     if (document.querySelector('#male').checked) gender = 0;
@@ -587,6 +590,7 @@ function doBatch() {
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', initPage);
 console.log('JavaScript 我阐述你的对象比较机制！！！！！');
+
 
 
 
