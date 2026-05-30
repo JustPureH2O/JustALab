@@ -1,0 +1,421 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+    background: linear-gradient(145deg, #e0e7f0 0%, #cbd5e1 100%);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+/* 主容器 — 玻璃质感卡片 */
+.chat-app {
+    width: 1400px;
+    max-width: 98vw;
+    height: 92vh;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(2px);
+    border-radius: 32px;
+    box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.05);
+    display: flex;
+    overflow: hidden;
+    transition: all 0.2s ease;
+}
+
+/* ========= 左侧聊天列表 ========= */
+.chat-sidebar {
+    width: 320px;
+    background: #fefefe;
+    border-right: 1px solid rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(4px);
+    transition: width 0.2s;
+}
+
+.sidebar-header {
+    padding: 24px 20px 16px 24px;
+    background: #ffffff;
+    border-bottom: 1px solid #eef2f6;
+}
+
+.sidebar-header h2 {
+    font-size: 1.65rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #1f2b3c, #2c3e50);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-header h2 i {
+    background: none;
+    color: #3b82f6;
+    font-size: 1.6rem;
+    background-clip: unset;
+    -webkit-background-clip: unset;
+}
+
+.conv-search {
+    margin-top: 14px;
+    background: #f1f5f9;
+    border-radius: 32px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+}
+
+.conv-search i {
+    font-size: 0.9rem;
+}
+
+.conv-search input {
+    border: none;
+    background: transparent;
+    outline: none;
+    flex: 1;
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.chat-list-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 8px 20px 12px;
+    scrollbar-width: thin;
+}
+
+/* 聊天列表项 */
+.chat-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 12px;
+    border-radius: 24px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+}
+
+.chat-item:hover {
+    background: #f1f5f9;
+    transform: scale(0.98);
+}
+
+.chat-item.active {
+    background: #eef2ff;
+    box-shadow: inset 0 0 0 1px rgba(59,130,246,0.2), 0 2px 6px rgba(0,0,0,0.02);
+}
+
+.avatar {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(145deg, #9bb6d0, #7f9bc0);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.3rem;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    flex-shrink: 0;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+    background-size: contain;
+}
+
+.chat-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.chat-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.chat-name span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+}
+
+.time {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    font-weight: 400;
+}
+
+.last-msg {
+    font-size: 0.8rem;
+    color: #5b6e8c;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.last-msg i {
+    font-size: 0.65rem;
+    opacity: 0.7;
+}
+
+/* 右侧聊天区域 */
+.chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #fafcff;
+    overflow: hidden;
+}
+
+.chat-header {
+    background: #ffffff;
+    padding: 18px 28px;
+    border-bottom: 1px solid #edf2f7;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    backdrop-filter: blur(4px);
+}
+
+.chat-header .avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 1.1rem;
+}
+
+.chat-header-info h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.chat-header-info p {
+    font-size: 0.7rem;
+    color: #3b82f6;
+    margin-top: 2px;
+}
+
+/* 消息区域 */
+.messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    background: #f8fafd;
+    scroll-behavior: smooth;
+}
+
+/* 消息气泡 */
+.message {
+    display: flex;
+    gap: 12px;
+    max-width: 80%;
+    align-items: flex-start;
+    animation: fadeInUp 0.2s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    background: #cbd5e1;
+    background-size: contain;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #2d3e5f;
+    flex-shrink: 0;
+}
+
+.message-bubble {
+    background: white;
+    padding: 10px 16px;
+    border-radius: 20px;
+    border-top-left-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    max-width: 100%;
+    position: relative;
+}
+
+.message-sender {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #3b82f6;
+    margin-bottom: 4px;
+}
+
+.message-text {
+    font-size: 0.9rem;
+    color: #1e293b;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.message-time {
+    font-size: 0.65rem;
+    color: #94a3b8;
+    margin-top: 5px;
+    text-align: right;
+}
+
+/* 自己的消息 右对齐 */
+.message.own {
+    flex-direction: row-reverse;
+    align-self: flex-end;
+}
+
+.message.own .message-bubble {
+    background: #d9f0ff;
+    border-top-right-radius: 4px;
+    border-top-left-radius: 20px;
+    background: linear-gradient(135deg, #eef5ff, #e0ecfe);
+}
+
+.message.own .message-sender {
+    text-align: right;
+    color: #2563eb;
+}
+
+/* 输入区域 */
+.input-area {
+    background: #ffffff;
+    border-top: 1px solid #eef2f8;
+    padding: 16px 24px 24px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.input-wrapper {
+    flex: 1;
+    background: #f1f5f9;
+    border-radius: 40px;
+    padding: 6px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.input-wrapper:focus-within {
+    background: white;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+}
+
+.input-wrapper input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 12px 0;
+    font-size: 0.9rem;
+    font-weight: 400;
+}
+
+.send-btn {
+    background: #3b82f6;
+    border: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(59,130,246,0.3);
+}
+
+.send-btn:hover {
+    background: #2563eb;
+    transform: scale(1.02);
+}
+
+/* 滚动条美化 */
+.messages-area::-webkit-scrollbar, .chat-list-container::-webkit-scrollbar {
+    width: 5px;
+}
+
+.messages-area::-webkit-scrollbar-track {
+    background: #e9eef3;
+    border-radius: 10px;
+}
+
+.messages-area::-webkit-scrollbar-thumb {
+    background: #b9c4d1;
+    border-radius: 10px;
+}
+
+/* 响应式小屏 */
+@media (max-width: 700px) {
+    .chat-sidebar {
+        width: 260px;
+    }
+    .message {
+        max-width: 90%;
+    }
+    .chat-app {
+        height: 95vh;
+    }
+}
+
+/* 空状态样式 */
+.empty-chat {
+    text-align: center;
+    color: #94a3b8;
+    margin-top: 40px;
+    font-size: 0.9rem;
+}
+
+/* 微标点 */
+.online-dot {
+    width: 10px;
+    height: 10px;
+    background: #22c55e;
+    border-radius: 50%;
+    display: inline-block;
+    margin-left: 6px;
+    border: 1px solid white;
+}
