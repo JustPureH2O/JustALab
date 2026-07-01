@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>高2023级一班 聚餐投票</title>
+    <link rel="stylesheet" href="./index.css">
+</head>
+<body>
+<div class="app">
+    <div class="container vertical-arrange">
+        <span class="text-center xxxxl bold">与吴思共餐 投票箱 一班</span>
+        <div class="options-container vertical-arrange flex-space-evenly fill-height">
+            <div class="option-group vertical-arrange">
+                <span class="bold xlarge">餐类</span>
+                <div class="horizontal-arrange flex-space-evenly">
+                    <label>
+                        中餐
+                        <input type="radio" name="dine" value="0">
+                    </label>
+                    <label>
+                        火锅
+                        <input type="radio" name="dine" value="1">
+                    </label>
+                    <label>
+                        都行（默认）
+                        <input type="radio" name="dine" value="2" checked>
+                    </label>
+                </div>
+            </div>
+            <div class="option-group vertical-arrange">
+                <span class="bold xlarge">日期</span>
+                <div class="horizontal-arrange flex-space-evenly">
+                    <label>
+                        7 月 5 日（周日）
+                        <input type="radio" name="date" value="0">
+                    </label>
+                    <label>
+                        7 月 6 日（周一）
+                        <input type="radio" name="date" value="1">
+                    </label>
+                    <label>
+                        都行（默认）
+                        <input type="radio" name="date" value="2" checked>
+                    </label>
+                </div>
+            </div>
+            <div class="option-group vertical-arrange">
+                <span class="bold xlarge">姓名 <span id="nameErr" class="medium" style="color: red"></span></span>
+                <div class="horizontal-arrange">
+                    <textarea placeholder="请输入真实姓名" maxlength="3" id="name"></textarea>
+                </div>
+            </div>
+            <span style="color: red" class="bold text-center large">不得重复提交，但可作出修改，7 月 1 日（今天）22:00 截止并展示结果</span>
+            <span style="color: red" class="bold text-center medium" id="commonMsg"></span>
+            <br>
+            <div class="horizontal-arrange flex-space-evenly">
+                <button class="dark-primary" id="submit">确认提交</button>
+                <button class="critical" id="revise">更新选项</button>
+            </div>
+        </div>
+    </div>
+    <div class="container vertical-arrange hidden">
+        <span class="text-center xxxxl bold">与吴思共餐 投票箱 结果</span>
+        <span class="text-center meduim bold" id="resultMsg"></span>
+        <canvas id="result0"></canvas>
+        <canvas id="result1"></canvas>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script type="module">
+            import {supabase} from './vote.js';
+
+            const container = document.querySelector(".container");
+            const resultContainer = document.querySelector(".container.hidden");
+
+            let interval = setInterval(async () => {
+                const now = new Date();
+                const due = new Date('2026-07-01 22:00:00 GMT+0800');
+                if (now > due && !container.classList.contains('hidden') && resultContainer.classList.contains('hidden')) {
+                    container.classList.add('hidden');
+                    resultContainer.classList.remove('hidden');
+                    clearInterval(interval);
+                    await collect();
+                }
+            }, 500);
+
+            async function collect() {
+                const {data: data, error: error} = await supabase.from('vote').select('dine, date');
+                if (error) {
+                    document.getElementById('resultMsg').style.color = 'red';
+                    document.getElementById('resultMsg').textContent = error.message;
+                } else {
+                    document.getElementById('resultMsg').style.color = 'green';
+                    document.getElementById('resultMsg').textContent = `共 ${data.length} 人参与投票`;
+                    let dine = [0, 0], date = [0, 0];
+                    for (let item of data) {
+                        if (item.dine === 2) {
+                            dine[0] += 1;
+                            dine[1] += 1;
+                        } else {
+                            dine[item.dine] += 1;
+                        }
+                        if (item.date === 2) {
+                            date[0] += 1;
+                            date[1] += 1;
+                        } else {
+                            date[item.date] += 1;
+                        }
+                    }
+                    const ctx0 = document.getElementById('result0');
+                    const ctx1 = document.getElementById('result1');
+                    new Chart(ctx0, {
+                        type: 'bar',
+                        data: {
+                            labels: ['中餐', '火锅'],
+                            datasets: [
+                                {
+                                    label: '餐种投票结果',
+                                    data: [dine[0], dine[1]],
+                                    borderWidth: 1
+                                }
+                            ],
+                        },
+                        options: {
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                    new Chart(ctx1, {
+                        type: 'bar',
+                        data: {
+                            labels: ['7 月 5 日', '7 月 6 日'],
+                            datasets: [
+                                {
+                                    label: '日期投票结果',
+                                    data: [date[0], date[1]],
+                                    borderWidth: 1
+                                }
+                            ],
+                        },
+                        options: {
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        </script>
+    </div>
+</div>
+<script type="module" src="./vote.js"></script>
+</body>
+</html>
