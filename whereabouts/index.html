@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <title>3D中国地图 - 公告牌标记（修复版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            overflow: hidden;
+            background: #0a1628;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #tooltip {
+            position: fixed;
+            padding: 8px 16px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+
+        #hint {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .marker-card {
+            background: rgba(20, 40, 80, 0.92);
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 2px solid #ffaa44;
+            backdrop-filter: blur(4px);
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="tooltip"></div>
+<div id="hint">👆 左键拖拽 · 🤏 滚轮缩放 · 悬停省份查看名称</div>
+
+<script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+</script>
+<script src="https://d3js.org/d3-geo.v1.min.js"></script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+    import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+    import {Line2} from 'three/addons/lines/Line2.js';
+    import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
+    import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+
+    // 常数
+    const PROVINCE_FLOAT_HEIGHT = 0;
+    const PROVINCE_DEFAULT_HEIGHT = 2.5;
+    const BILLBOARD_HEIGHT = 15;
+
+    // ----- 场景 / 相机 / 渲染器 -----
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1628);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 0, 250);
+
+    // WebGL渲染器
+    const renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // CSS2D渲染器（直接添加到body，叠在canvas之上）
+    const css2dRenderer = new CSS2DRenderer();
+    css2dRenderer.setSize(window.innerWidth, window.innerHeight);
+    css2dRenderer.domElement.style.position = 'absolute';
+    css2dRenderer.domElement.style.top = '0px';
+    css2dRenderer.domElement.style.left = '0px';
+    css2dRenderer.domElement.style.pointerEvents = 'none';  // 鼠标穿透，不干扰省份交互
+    css2dRenderer.domElement.style.zIndex = '10';
+    document.body.appendChild(css2dRenderer.domElement);
+
+    // ----- 控制器（左键平移）-----
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 80;
+    controls.maxDistance = 500;
+    controls.target.set(0, 0, 0);
+    controls.enableRotate = false;
+    controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+    };
+    controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_PAN
+    };
+
+    // ----- 光照 -----
+    scene.add(new THREE.AmbientLight(0x404060));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    dirLight.position.set(50, 100, 80);
+    scene.add(dirLight);
+    const backLight = new THREE.DirectionalLight(0x4488ff, 0.5);
+    backLight.position.set(-50, -30, -80);
+    scene.add(backLight);
+
+    // ----- Tooltip（省份悬浮）-----
+    const tooltip = document.getElementById('tooltip');
+
+    // ----- 容器与存储 -----
+    const provinceGroup = new THREE.Group();
+    scene.add(provinceGroup);
+    const interactiveObjects = [];
+    const markerList = [];
+
+    // ----- 全局投影（供地图和标记复用）-----
+    const projection = d3.geoMercator()
+        .center([104.065735, 30.659462])
+        .scale(80)
+        .translate([0, 0]);
+    scene.scale.set(3, 3, 3);
+
+    // ----- 省份生成（略，与之前一致）-----
+    function isClockwise(points) {
+        let area = 0;
+        const len = points.length;
+        for (let i = 0; i < len; i++) {
+            const j = (i + 1) % len;
+            area += points[i].x * points[j].y;
+            area -= points[j].x * points[i].y;
+        }
+        return area < 0;
+    }
+
+    function getProvinceColor(index) {
+        const colors = [0x4a7db4, 0x5a8fc9, 0x3a6da4, 0x6a9fd9, 0x2a5d94, 0x7aafe9, 0x4a8dc4, 0x5a9fd4, 0x3a7db4, 0x6aafe4];
+        return colors[index % colors.length];
+    }
+
+    function getCoordinates(feature) {
+        const coords = [];
+        const geometry = feature.geometry;
+        if (geometry.type === 'Polygon') {
+            coords.push(geometry.coordinates[0]);
+        } else if (geometry.type === 'MultiPolygon') {
+            geometry.coordinates.forEach(poly => coords.push(poly[0]));
+        }
+        return coords;
+    }
+
+    function createProvinceMesh(feature, color, index) {
+        const coordsList = getCoordinates(feature);
+        if (coordsList.length === 0) return null;
+        const shapes = [];
+        coordsList.forEach((coords) => {
+            let points = coords.map(([lng, lat]) => {
+                const [x, y] = projection([lng, lat]);
+                return new THREE.Vector2(x, -y);
+            });
+            if (isClockwise(points)) points.reverse();
+            shapes.push(new THREE.Shape(points));
+        });
+        if (shapes.length === 0) return null;
+        const geometry = new THREE.ExtrudeGeometry(shapes, {
+            depth: PROVINCE_DEFAULT_HEIGHT,
+            bevelEnabled: true,
+            bevelThickness: 0.3,
+            bevelSize: 0.2,
+            bevelSegments: 3,
+        });
+        geometry.computeVertexNormals();
+        const material = new THREE.MeshStandardMaterial({
+            color: color,
+            emissive: new THREE.Color(color).multiplyScalar(0.15),
+            roughness: 0.4,
+            metalness: 0.1,
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.userData = {
+            type: 'province',
+            provinceName: feature.properties.name || feature.properties.NAME || `省份${index}`,
+            defaultColor: color,
+        };
+        interactiveObjects.push(mesh);
+        return mesh;
+    }
+
+    function createProvinceBorder(feature) {
+        const coordsList = getCoordinates(feature);
+        if (coordsList.length === 0) return null;
+        const group = new THREE.Group();
+        coordsList.forEach((coords) => {
+            const points = coords.map(([lng, lat]) => {
+                const [x, y] = projection([lng, lat]);
+                return new THREE.Vector3(x, -y, PROVINCE_FLOAT_HEIGHT);
+            });
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({color: 0x88ccff, transparent: true, opacity: 0.5});
+            group.add(new THREE.Line(geometry, material));
+        });
+        return group;
+    }
+
+    // ================= 公告牌标记 =================
+    function addMarker(lng, lat, options = {}) {
+        const { color = '#ff6644', label = '标记', height = BILLBOARD_HEIGHT } = options;
+        const [x, y] = projection([lng, lat]);
+        const pos = new THREE.Vector3(x, -y, PROVINCE_DEFAULT_HEIGHT); // 地面点（固定）
+
+        // ---- 创建引线（使用 Line2 粗线） ----
+        const start = pos.clone();
+        const end = pos.clone().setZ(height);
+        const lineGeo = new LineGeometry();
+        lineGeo.setPositions([start.x, start.y, start.z, end.x, end.y, end.z]);
+        const c = new THREE.Color(color);
+        const rgb = [Math.floor(c.r*255), Math.floor(c.g*255), Math.floor(c.b*255)];
+        lineGeo.setColors([...rgb, ...rgb]);
+
+        const lineMat = new LineMaterial({
+            linewidth: 5,
+            vertexColors: true,
+            resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
+            transparent: true,
+            opacity: 0.8,
+        });
+        let line = new Line2(lineGeo, lineMat);
+        line.geometry.attributes.position.needsUpdate = true;
+        line.computeLineDistances();
+        provinceGroup.add(line);
+
+        // ---- 创建 CSS2D 卡片 ----
+        const cardDiv = document.createElement('div');
+        cardDiv.textContent = label;
+        cardDiv.className = 'marker-card';
+        cardDiv.style.borderColor = color;
+        const cardLabel = new CSS2DObject(cardDiv);
+        cardLabel.position.copy(end);
+        provinceGroup.add(cardLabel);
+
+        // ---- 存储标记数据 ----
+        const markerData = {
+            pos: pos.clone(),              // 固定地面点
+            offset: new THREE.Vector3(0, 0, 0),
+            height: height,
+            line: line,
+            card: cardLabel,
+            update: function() {
+                const end = this.pos.clone().add(this.offset).setZ(this.height);
+
+                // 更新 Line2 几何体
+                this.line.geometry.attributes.instanceStart.setX(0, this.pos.x);
+                this.line.geometry.attributes.instanceStart.setY(0, this.pos.y);
+                this.line.geometry.attributes.instanceEnd.setX(0, this.pos.x + this.offset.x);
+                this.line.geometry.attributes.instanceEnd.setY(0, this.pos.y + this.offset.y);
+                this.line.geometry.attributes.instanceStart.needsUpdate = true;
+                this.line.geometry.attributes.instanceEnd.needsUpdate = true;
+
+                // 更新卡片位置
+                this.card.position.copy(end);
+            }
+        };
+        markerList.push(markerData);
+        return markerData;
+    }
+
+    // ----- 排斥迭代（不修改 pos）-----
+    function resolveOverlaps(iterations = 15, minDistance = 5, pushStrength = 0.3) {
+        for (let iter = 0; iter < iterations; iter++) {
+            const deltas = markerList.map(() => new THREE.Vector3(0, 0, 0));
+
+            for (let i = 0; i < markerList.length; i++) {
+                for (let j = i + 1; j < markerList.length; j++) {
+                    const a = markerList[i];
+                    const b = markerList[j];
+                    const pA = a.pos.clone().add(a.offset);
+                    const pB = b.pos.clone().add(b.offset);
+                    const dx = Math.max(pA.x - pB.x, 0.001);
+                    const dy = Math.max(pA.y - pB.y, 0.001);
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < minDistance) {
+                        const force = (minDistance - dist) * pushStrength;
+                        const normX = Math.max(dx / dist, 0.001);
+                        const normY = Math.max(dy / dist, 0.001);
+                        deltas[i].x += normX * force;
+                        deltas[i].y += normY * force;
+                        deltas[j].x -= normX * force;
+                        deltas[j].y -= normY * force;
+                    }
+                }
+            }
+
+            // 应用偏移（仅修改 offset）
+            for (let i = 0; i < markerList.length; i++) {
+                markerList[i].offset.x += deltas[i].x;
+                markerList[i].offset.y += deltas[i].y;
+                // 限制最大偏移（可选）
+                const maxOffset = 20;
+                const off = markerList[i].offset;
+                const len = Math.sqrt(off.x*off.x + off.y*off.y);
+                if (len > maxOffset) {
+                    off.x = (off.x / len) * maxOffset;
+                    off.y = (off.y / len) * maxOffset;
+                }
+                // 更新视觉元素
+                markerList[i].update();
+            }
+        }
+    }
+
+    function addBillboards() {
+        addMarker(113.58, 34.82, {label: '曹语宸 郑州市', color: '#379d05' });
+        addMarker(114.01, 22.61, {label: '徐一凡 南方科技大学 深圳市', color: '#66ccff' });
+        addMarker(116.33, 40.01, {label: '饶科宇 清华大学 北京市', color: '#642ef1' });
+        addMarker(116.70, 40.38, {label: '陈家睿 中国科学院大学 北京市', color: '#ca5a78' });
+        addMarker(116.70, 40.38, {label: '刘峻嘉 中国科学院大学 北京市', color: '#0562ed' });
+        addMarker(108.99, 34.25, {label: '黄永锐 西安交通大学 西安市', color: '#f4c448'});
+        addMarker(108.99, 34.25, {label: '洪靖雅 西安交通大学 西安市', color: '#d33de4'});
+        addMarker(109.04, 34.28, {label: '李国祯 西安市', color: '#267ec6'});
+
+    }
+
+    // ================= 加载地图数据 =================
+    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+        .then(res => res.json())
+        .then(data => {
+            const features = data.features || [];
+            features.forEach((feature, index) => {
+                const color = getProvinceColor(index);
+                const mesh = createProvinceMesh(feature, color, index);
+                if (mesh) provinceGroup.add(mesh);
+                const border = createProvinceBorder(feature);
+                if (border) provinceGroup.add(border);
+            });
+
+            // 居中地图
+            const box = new THREE.Box3().setFromObject(provinceGroup);
+            const center = box.getCenter(new THREE.Vector3());
+            provinceGroup.position.sub(center);
+
+            addBillboards();
+
+            resolveOverlaps();
+        })
+        .catch(err => console.error('加载地图数据失败:', err));
+
+    // ================= 省份悬浮交互（Raycaster）=================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hoveredObject = null;
+
+    function onPointerMove(event) {
+        const clientX = event.clientX || event.touches?.[0]?.clientX || 0;
+        const clientY = event.clientY || event.touches?.[0]?.clientY || 0;
+
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const intersects = raycaster.intersectObjects(interactiveObjects);
+
+        if (hoveredObject) {
+            const color = hoveredObject.userData.defaultColor;
+            hoveredObject.material.color.setHex(color);
+            hoveredObject.material.emissive.setHex(color).multiplyScalar(0.15);
+            hoveredObject.position.z = 0;
+            hoveredObject = null;
+            tooltip.style.display = 'none';
+        }
+
+        if (intersects.length > 0) {
+            const obj = intersects[0].object;
+            if (obj.userData.type === 'province') {
+                obj.material.color.setHex(0xffdd44);
+                obj.material.emissive.setHex(0xffaa00);
+                obj.position.z = PROVINCE_FLOAT_HEIGHT;
+                hoveredObject = obj;
+                tooltip.textContent = obj.userData.provinceName;
+                tooltip.style.display = 'block';
+                let left = clientX + 16;
+                let top = clientY - 10;
+                if (left + tooltip.offsetWidth > window.innerWidth) left = clientX - tooltip.offsetWidth - 16;
+                if (top + tooltip.offsetHeight > window.innerHeight) top = clientY - tooltip.offsetHeight - 10;
+                tooltip.style.left = left + 'px';
+                tooltip.style.top = top + 'px';
+            }
+        }
+    }
+
+    window.addEventListener('pointermove', onPointerMove);
+
+    // ----- 自适应窗口 -----
+    window.addEventListener('resize', () => {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        css2dRenderer.setSize(width, height);
+    });
+
+    // ----- 动画循环（双渲染器）-----
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+        css2dRenderer.render(scene, camera);
+    }
+
+    animate();
+</script>
+</body>
+</html>
