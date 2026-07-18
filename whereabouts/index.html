@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-    <title>3D中国地图 - 公告牌标记（修复版）</title>
+    <title>天南海北同学录 - JustALab/Whereabouts</title>
     <style>
         * {
             margin: 0;
@@ -35,18 +35,6 @@
             white-space: nowrap;
         }
 
-        #hint {
-            position: fixed;
-            bottom: 20px;
-            left: 0;
-            width: 100%;
-            text-align: center;
-            color: rgba(255, 255, 255, 0.4);
-            font-size: 12px;
-            pointer-events: none;
-            z-index: 10;
-        }
-
         .marker-card {
             background: rgba(20, 40, 80, 0.92);
             color: #ffffff;
@@ -66,7 +54,6 @@
 <body>
 
 <div id="tooltip"></div>
-<div id="hint">👆 左键拖拽 · 🤏 滚轮缩放 · 悬停省份查看名称</div>
 
 <script type="importmap">
     {
@@ -356,7 +343,7 @@
     }
 
     // ================= 加载地图数据 =================
-    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+    fetch('./outline.json')
         .then(res => res.json())
         .then(data => {
             const features = data.features || [];
