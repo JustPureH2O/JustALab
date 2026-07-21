@@ -1,435 +1,1279 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-    <title>天南海北同学录 - JustALab/Whereabouts</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毕业同学蹭饭地图 🍖</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-        }
-
         body {
+            margin: 0;
             overflow: hidden;
-            background: #0a1628;
-            touch-action: none;
+            background-color: #15213d;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
         canvas {
             display: block;
         }
 
-        #tooltip {
-            position: fixed;
-            padding: 8px 16px;
-            background: rgba(0, 0, 0, 0.8);
-            color: #fff;
-            border-radius: 6px;
-            font-size: 14px;
-            pointer-events: none;
-            display: none;
-            z-index: 100;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(4px);
-            white-space: nowrap;
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 5px;
         }
 
-        .marker-card {
-            background: rgba(20, 40, 80, 0.92);
-            color: #ffffff;
-            padding: 6px 14px;
-            border-radius: 20px;
-            border: 2px solid #ffaa44;
-            backdrop-filter: blur(4px);
-            font-size: 14px;
-            font-weight: bold;
-            white-space: nowrap;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
-            pointer-events: none;
-            user-select: none;
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.25);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.5);
         }
     </style>
 </head>
-<body>
+<body class="text-slate-200 select-none">
 
-<div id="tooltip"></div>
+<!-- 加载遮罩 -->
+<div id="loading"
+     class="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center z-50 transition-opacity duration-500">
+    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-sky-400 mb-4"></div>
+    <p class="text-sky-300 font-medium text-xs animate-pulse">正在载入中国三维地理数据...</p>
+</div>
 
-<script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-</script>
-<script src="https://d3js.org/d3-geo.v1.min.js"></script>
+<!-- 侧边栏开关 -->
+<button id="sidebar-toggle"
+        class="absolute top-4 left-4 z-30 bg-slate-900/90 border border-slate-700 hover:border-sky-500 text-sky-400 p-2.5 rounded-lg shadow-lg pointer-events-auto transition-all duration-300">
+    <i id="toggle-icon" class="fa-solid fa-bars text-sm"></i>
+</button>
 
-<script type="module">
-    import * as THREE from 'three';
-    import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-    import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-    import {Line2} from 'three/addons/lines/Line2.js';
-    import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
-    import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+<!-- 顶栏标题 -->
+<header class="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-slate-950/80 to-transparent flex items-center justify-between pl-16 pr-6 z-10 pointer-events-none">
+    <div class="pointer-events-auto">
+        <h1 class="text-base sm:text-lg font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-rose-400 flex items-center gap-2">
+            <i class="fa-solid fa-map-location-dot"></i>
+            毕业同学蹭饭地图 🍖
+        </h1>
+        <p class="hidden sm:block text-[10px] text-slate-400 mt-0.5">左键拖拽平移，右键按住旋转，鼠标滚轮缩放</p>
+    </div>
+    <!-- 统计面板 -->
+    <div class="hidden md:flex bg-slate-900/60 backdrop-blur-md border border-slate-700/50 rounded-lg px-3 py-1.5 text-[11px] items-center gap-3 pointer-events-auto">
+        <div><span class="text-rose-400 font-bold" id="total-students">0</span> 同学已加入</div>
+        <div class="w-px h-3 bg-slate-700"></div>
+        <div>分布在 <span class="text-sky-400 font-bold" id="total-provinces">0</span> 个省市</div>
+    </div>
+</header>
 
-    // 常数
-    const PROVINCE_FLOAT_HEIGHT = 0;
-    const PROVINCE_DEFAULT_HEIGHT = 2.5;
-    const BILLBOARD_HEIGHT = 15;
+<!-- 左侧悬浮栏 -->
+<aside id="sidebar"
+       class="absolute top-16 left-4 bottom-4 w-64 sm:w-72 bg-slate-900/90 backdrop-blur-md border border-slate-700/50 rounded-xl flex flex-col z-20 overflow-hidden shadow-2xl transition-transform duration-300 -translate-x-[110%]">
+    <div class="p-3 border-b border-slate-800">
+        <div class="relative">
+            <input type="text" id="search-input" placeholder="输入姓名或大学搜索..."
+                   class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-1.5 pl-8 text-xs text-white focus:outline-none focus:border-sky-500 transition-colors">
+            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2 text-slate-500 text-xs"></i>
+        </div>
+    </div>
+    <div id="sidebar-list" class="flex-1 overflow-y-auto p-2 space-y-2">
+        <!-- 分省列表动态渲染 -->
+    </div>
+</aside>
 
-    // ----- 场景 / 相机 / 渲染器 -----
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a1628);
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 0, 250);
+<!-- 三维渲染画布容器 -->
+<div id="canvas-container" class="absolute inset-0 z-0"></div>
 
-    // WebGL渲染器
-    const renderer = new THREE.WebGLRenderer({antialias: true});
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
+<!-- 2D 名字气泡容器 -->
+<div id="badges-container" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
 
-    // CSS2D渲染器（直接添加到body，叠在canvas之上）
-    const css2dRenderer = new CSS2DRenderer();
-    css2dRenderer.setSize(window.innerWidth, window.innerHeight);
-    css2dRenderer.domElement.style.position = 'absolute';
-    css2dRenderer.domElement.style.top = '0px';
-    css2dRenderer.domElement.style.left = '0px';
-    css2dRenderer.domElement.style.pointerEvents = 'none';  // 鼠标穿透，不干扰省份交互
-    css2dRenderer.domElement.style.zIndex = '10';
-    document.body.appendChild(css2dRenderer.domElement);
+<!-- 2D 详细信息气泡容器 -->
+<div id="cards-container" class="absolute inset-0 pointer-events-none z-20 overflow-hidden"></div>
 
-    // ----- 控制器（左键平移）-----
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.minDistance = 80;
-    controls.maxDistance = 500;
-    controls.target.set(0, 0, 0);
-    controls.enableRotate = false;
-    controls.mouseButtons = {
-        LEFT: THREE.MOUSE.PAN,
-        MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.PAN
+<!-- 2D 连线 SVG 层 -->
+<svg id="lines-svg" class="absolute inset-0 pointer-events-none z-15" style="width: 100%; height: 100%;"></svg>
+
+<!-- 地图操作提示 -->
+<div class="hidden sm:flex absolute bottom-4 right-4 bg-slate-900/80 backdrop-blur-md border border-slate-700/50 rounded-lg px-3 py-1.5 text-[10px] text-slate-400 z-10 items-center gap-3 pointer-events-auto">
+    <span><i class="fa-solid fa-mouse-pointer text-sky-400 mr-1"></i> 左键拖拽平移 / 右键旋转 / 滚轮缩放</span>
+    <span><i class="fa-solid fa-arrows-to-eye text-sky-400 mr-1"></i> 点击图钉看详情</span>
+</div>
+
+<script>
+    const provinces = {
+        HEILONGJIANG: "黑龙江省",
+        JILIN: "吉林省",
+        LIAONING: "辽宁省",
+        HEBEI: "河北省",
+        BEIJING: "北京市",
+        TIANJING: "天津市",
+        SHANDONG: "山东省",
+        HENAN: "河南省",
+        SHANXI: "山西省",
+        SHANNXI: "陕西省",
+        GANSU: "甘肃省",
+        NINGXIA: "宁夏回族自治区",
+        NEIMENGGU: "内蒙古自治区",
+        XINJIANG: "新疆维吾尔自治区",
+        XIZANG: "西藏自治区",
+        SICHUAN: "四川省",
+        YUNNAN: "云南省",
+        CHONGQING: "重庆市",
+        GUIZHOU: "贵州省",
+        GUANGXI: "广西壮族自治区",
+        HUBEI: "湖北省",
+        HUNAN: "湖南省",
+        GUANGDONG: "广东省",
+        HAINAN: "海南省",
+        HONGKONG: "香港特别行政区",
+        MACAU: "澳门特别行政区",
+        JIANGSU: "江苏省",
+        ANHUI: "安徽省",
+        JIANGXI: "江西省",
+        ZHEJIANG: "浙江省",
+        SHANGHAI: "上海市",
+        FUJIAN: "福建省",
+        TAIWAN: "台湾省",
     };
-    controls.touches = {
-        ONE: THREE.TOUCH.PAN,
-        TWO: THREE.TOUCH.DOLLY_PAN
-    };
 
-    // ----- 光照 -----
-    scene.add(new THREE.AmbientLight(0x404060));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-    dirLight.position.set(50, 100, 80);
-    scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4488ff, 0.5);
-    backLight.position.set(-50, -30, -80);
-    scene.add(backLight);
+    const universities = [
+        // ==================== 北京市（26所） ====================
+        {name: "北京大学", code: 10001, tags: ["985", "211", "C9"]},
+        {name: "中国人民大学", code: 10002, tags: ["985", "211"]},
+        {name: "清华大学", code: 10003, tags: ["985", "211", "C9"]},
+        {name: "北京交通大学", code: 10004, tags: ["211"]},
+        {name: "北京工业大学", code: 10005, tags: ["211"]},
+        {name: "北京航空航天大学", code: 10006, tags: ["985", "211"]},
+        {name: "北京理工大学", code: 10007, tags: ["985", "211"]},
+        {name: "北京科技大学", code: 10008, tags: ["211"]},
+        {name: "北京化工大学", code: 10010, tags: ["211"]},
+        {name: "北京邮电大学", code: 10013, tags: ["211"]},
+        {name: "中国农业大学", code: 10019, tags: ["985", "211"]},
+        {name: "北京林业大学", code: 10022, tags: ["211"]},
+        {name: "北京中医药大学", code: 10026, tags: ["211"]},
+        {name: "北京师范大学", code: 10027, tags: ["985", "211"]},
+        {name: "北京外国语大学", code: 10030, tags: ["211"]},
+        {name: "中国传媒大学", code: 10033, tags: ["211"]},
+        {name: "中央财经大学", code: 10034, tags: ["211"]},
+        {name: "对外经济贸易大学", code: 10036, tags: ["211"]},
+        {name: "北京体育大学", code: 10043, tags: ["211"]},
+        {name: "中央音乐学院", code: 10045, tags: ["211"]},
+        {name: "中央民族大学", code: 10052, tags: ["985", "211"]},
+        {name: "中国政法大学", code: 10053, tags: ["211"]},
+        {name: "华北电力大学", code: 10054, tags: ["211"]},
+        {name: "中国矿业大学（北京）", code: 11413, tags: ["211"]},
+        {name: "中国石油大学（北京）", code: 11414, tags: ["211"]},
+        {name: "中国地质大学（北京）", code: 11415, tags: ["211"]},
 
-    // ----- Tooltip（省份悬浮）-----
-    const tooltip = document.getElementById('tooltip');
+        // ==================== 天津市（4所） ====================
+        {name: "南开大学", code: 10055, tags: ["985", "211"]},
+        {name: "天津大学", code: 10056, tags: ["985", "211"]},
+        {name: "天津医科大学", code: 10062, tags: ["211"]},
+        {name: "河北工业大学", code: 10080, tags: ["211"]}, // 所在地为天津
 
-    // ----- 容器与存储 -----
-    const provinceGroup = new THREE.Group();
-    scene.add(provinceGroup);
-    const interactiveObjects = [];
-    const markerList = [];
+        // ==================== 山西省（1所） ====================
+        {name: "太原理工大学", code: 10112, tags: ["211"]},
 
-    // ----- 全局投影（供地图和标记复用）-----
+        // ==================== 内蒙古自治区（1所） ====================
+        {name: "内蒙古大学", code: 10126, tags: ["211"]},
+
+        // ==================== 辽宁省（4所） ====================
+        {name: "辽宁大学", code: 10140, tags: ["211"]},
+        {name: "大连理工大学", code: 10141, tags: ["985", "211"]},
+        {name: "东北大学", code: 10145, tags: ["985", "211"]},
+        {name: "大连海事大学", code: 10151, tags: ["211"]},
+
+        // ==================== 吉林省（3所） ====================
+        {name: "吉林大学", code: 10183, tags: ["985", "211"]},
+        {name: "延边大学", code: 10184, tags: ["211"]},
+        {name: "东北师范大学", code: 10200, tags: ["211"]},
+
+        // ==================== 黑龙江省（4所） ====================
+        {name: "哈尔滨工业大学", code: 10213, tags: ["985", "211", "C9"]},
+        {name: "哈尔滨工程大学", code: 10217, tags: ["211"]},
+        {name: "东北农业大学", code: 10224, tags: ["211"]},
+        {name: "东北林业大学", code: 10225, tags: ["211"]},
+
+        // ==================== 上海市（9所，海军军医大学未列入此表） ====================
+        {name: "复旦大学", code: 10246, tags: ["985", "211", "C9"]},
+        {name: "同济大学", code: 10247, tags: ["985", "211"]},
+        {name: "上海交通大学", code: 10248, tags: ["985", "211", "C9"]},
+        {name: "华东理工大学", code: 10251, tags: ["211"]},
+        {name: "东华大学", code: 10255, tags: ["211"]},
+        {name: "华东师范大学", code: 10269, tags: ["985", "211"]},
+        {name: "上海外国语大学", code: 10271, tags: ["211"]},
+        {name: "上海财经大学", code: 10272, tags: ["211"]},
+        {name: "上海大学", code: 10280, tags: ["211"]},
+
+        // ==================== 江苏省（11所） ====================
+        {name: "南京大学", code: 10284, tags: ["985", "211", "C9"]},
+        {name: "苏州大学", code: 10285, tags: ["211"]},
+        {name: "东南大学", code: 10286, tags: ["985", "211"]},
+        {name: "南京航空航天大学", code: 10287, tags: ["211"]},
+        {name: "南京理工大学", code: 10288, tags: ["211"]},
+        {name: "中国矿业大学", code: 10290, tags: ["211"]}, // 徐州
+        {name: "河海大学", code: 10294, tags: ["211"]},
+        {name: "江南大学", code: 10295, tags: ["211"]},
+        {name: "南京农业大学", code: 10307, tags: ["211"]},
+        {name: "中国药科大学", code: 10316, tags: ["211"]},
+        {name: "南京师范大学", code: 10319, tags: ["211"]},
+
+        // ==================== 浙江省（1所） ====================
+        {name: "浙江大学", code: 10335, tags: ["985", "211", "C9"]},
+
+        // ==================== 安徽省（3所） ====================
+        {name: "安徽大学", code: 10357, tags: ["211"]},
+        {name: "中国科学技术大学", code: 10358, tags: ["985", "211", "C9"]},
+        {name: "合肥工业大学", code: 10359, tags: ["211"]},
+
+        // ==================== 福建省（2所） ====================
+        {name: "厦门大学", code: 10384, tags: ["985", "211"]},
+        {name: "福州大学", code: 10386, tags: ["211"]},
+
+        // ==================== 江西省（1所） ====================
+        {name: "南昌大学", code: 10403, tags: ["211"]},
+
+        // ==================== 山东省（3所） ====================
+        {name: "山东大学", code: 10422, tags: ["985", "211"]},
+        {name: "中国海洋大学", code: 10423, tags: ["985", "211"]},
+        {name: "中国石油大学（华东）", code: 10425, tags: ["211"]},
+
+        // ==================== 河南省（1所） ====================
+        {name: "郑州大学", code: 10459, tags: ["211"]},
+
+        // ==================== 湖北省（7所） ====================
+        {name: "武汉大学", code: 10486, tags: ["985", "211"]},
+        {name: "华中科技大学", code: 10487, tags: ["985", "211"]},
+        {name: "中国地质大学（武汉）", code: 10491, tags: ["211"]},
+        {name: "武汉理工大学", code: 10497, tags: ["211"]},
+        {name: "华中农业大学", code: 10504, tags: ["211"]},
+        {name: "华中师范大学", code: 10511, tags: ["211"]},
+        {name: "中南财经政法大学", code: 10520, tags: ["211"]},
+
+        // ==================== 湖南省（3所，国防科技大学未列入此表） ====================
+        {name: "湖南大学", code: 10532, tags: ["985", "211"]},
+        {name: "中南大学", code: 10533, tags: ["985", "211"]},
+        {name: "湖南师范大学", code: 10542, tags: ["211"]},
+
+        // ==================== 广东省（4所） ====================
+        {name: "中山大学", code: 10558, tags: ["985", "211"]},
+        {name: "暨南大学", code: 10559, tags: ["211"]},
+        {name: "华南理工大学", code: 10561, tags: ["985", "211"]},
+        {name: "华南师范大学", code: 10574, tags: ["211"]},
+
+        // ==================== 广西壮族自治区（1所） ====================
+        {name: "广西大学", code: 10593, tags: ["211"]},
+
+        // ==================== 海南省（1所） ====================
+        {name: "海南大学", code: 10589, tags: ["211"]},
+
+        // ==================== 重庆市（2所） ====================
+        {name: "重庆大学", code: 10611, tags: ["985", "211"]},
+        {name: "西南大学", code: 10635, tags: ["211"]},
+
+        // ==================== 四川省（5所） ====================
+        {name: "四川大学", code: 10610, tags: ["985", "211"]},
+        {name: "西南交通大学", code: 10613, tags: ["211"]},
+        {name: "电子科技大学", code: 10614, tags: ["985", "211"]},
+        {name: "四川农业大学", code: 10626, tags: ["211"]},
+        {name: "西南财经大学", code: 10651, tags: ["211"]},
+
+        // ==================== 贵州省（1所） ====================
+        {name: "贵州大学", code: 10657, tags: ["211"]},
+
+        // ==================== 云南省（1所） ====================
+        {name: "云南大学", code: 10673, tags: ["211"]},
+
+        // ==================== 西藏自治区（1所） ====================
+        {name: "西藏大学", code: 10694, tags: ["211"]},
+
+        // ==================== 陕西省（7所，空军军医大学未列入此表） ====================
+        {name: "西北大学", code: 10697, tags: ["211"]},
+        {name: "西安交通大学", code: 10698, tags: ["985", "211", "C9"]},
+        {name: "西北工业大学", code: 10699, tags: ["985", "211"]},
+        {name: "西安电子科技大学", code: 10701, tags: ["211"]},
+        {name: "长安大学", code: 10710, tags: ["211"]},
+        {name: "西北农林科技大学", code: 10712, tags: ["985", "211"]},
+        {name: "陕西师范大学", code: 10718, tags: ["211"]},
+
+        // ==================== 甘肃省（1所） ====================
+        {name: "兰州大学", code: 10730, tags: ["985", "211"]},
+
+        // ==================== 青海省（1所） ====================
+        {name: "青海大学", code: 10743, tags: ["211"]},
+
+        // ==================== 宁夏回族自治区（1所） ====================
+        {name: "宁夏大学", code: 10749, tags: ["211"]},
+
+        // ==================== 新疆维吾尔自治区（2所） ====================
+        {name: "新疆大学", code: 10755, tags: ["211"]},
+        {name: "石河子大学", code: 10759, tags: ["211"]},
+
+        // 综评
+        {name: "南方科技大学", code: 14325, tags: ["综合素质评价"]},
+        {name: "上海科技大学", code: 14423, tags: ["综合素质评价"]},
+        {name: "中国科学院大学", code: 14430, tags: ["综合素质评价"]},
+
+        // 军校
+        {name: "国防科技大学", code: 91002, tags: ["985", "211", "军队院校"]},
+        {name: "陆军工程大学", code: 91004, tags: ["军队院校"]},
+        {name: "陆军步兵学院", code: 91005, tags: ["军队院校"]},
+        {name: "陆军装甲兵学院", code: 91006, tags: ["军队院校"]},
+        {name: "陆军炮兵防空兵学院", code: 91007, tags: ["军队院校"]},
+        {name: "陆军特种作战学院", code: 91009, tags: ["军队院校"]},
+        {name: "陆军边海防学院", code: 91010, tags: ["军队院校"]},
+        {name: "陆军防化学院", code: 91011, tags: ["军队院校"]},
+        {name: "陆军军医大学", code: 91012, tags: ["军队院校"]},
+        {name: "陆军军事交通学院", code: 91013, tags: ["军队院校"]},
+        {name: "陆军勤务学院", code: 91014, tags: ["军队院校"]},
+        {name: "海军工程大学", code: 91016, tags: ["军队院校"]},
+        {name: "海军大连舰艇学院", code: 91017, tags: ["军队院校"]},
+        {name: "海军潜艇学院", code: 91018, tags: ["军队院校"]},
+        {name: "海军航空大学", code: 91019, tags: ["军队院校"]},
+        {name: "海军军医大学", code: 91020, tags: ["211", "军队院校"]},
+        {name: "空军工程大学", code: 91024, tags: ["军队院校"]},
+        {name: "空军航空大学", code: 91025, tags: ["军队院校"]},
+        {name: "空军预警学院", code: 91026, tags: ["军队院校"]},
+        {name: "空军军医大学", code: 91030, tags: ["211", "军队院校"]},
+        {name: "火箭军工程大学", code: 91034, tags: ["军队院校"]},
+        {name: "军事航天部队航天工程大学", code: 91036, tags: ["军队院校"]},
+        {name: "网络空间部队信息工程大学", code: 91037, tags: ["军队院校"]},
+        {name: "武警工程大学", code: 91039, tags: ["军队院校"]},
+        {name: "武警警官学院", code: 91040, tags: ["军队院校"]},
+        {name: "武警特种警察学院", code: 91041, tags: ["军队院校"]},
+        {name: "武警海警学院", code: 91044, tags: ["军队院校"]},
+
+        // 保密需要
+        {name: "保密需要暂不公布", code: 10000, tags: ["保密需要"]},
+    ];
+
+    // ==================== 1. 初始化同学数据 ====================
+    let students = [];
+
+    // 着色工具
+    const colorPicker = getProvinceColor();
+    let provinceColorMap = new Map();
+
+    // ==================== 2. 全局环境与自适应变量 ====================
+    let scene, camera, renderer, controls;
+    let mapGroup, pinsGroup;
+    let currentHoveredProvince = null;
+    let activeCards = [];
+    let sidebarOpen = window.innerWidth >= 768;
+
+    let pinClusters = [];
+
     const projection = d3.geoMercator()
-        .center([104.065735, 30.659462])
-        .scale(80)
+        .center([104.195397, 36.3])
+        .scale(window.innerWidth < 768 ? 50 : 72)
         .translate([0, 0]);
-    scene.scale.set(3, 3, 3);
 
-    // ----- 省份生成（略，与之前一致）-----
-    function isClockwise(points) {
-        let area = 0;
-        const len = points.length;
-        for (let i = 0; i < len; i++) {
-            const j = (i + 1) % len;
-            area += points[i].x * points[j].y;
-            area -= points[j].x * points[i].y;
-        }
-        return area < 0;
+    const MAP_DEPTH = 1.0;
+
+    let targetCameraLookAt = new THREE.Vector3(0, 0, 0);
+    let targetCameraPos = null;
+    let isTransitioning = false;
+
+    function templateAdd(name, city, code, province, coords) {
+        students.push({
+            name: name,
+            city: city,
+            university: getUniversityByCode(code),
+            province: province,
+            coords: coords,
+            showDetails: false
+        });
     }
 
-    function getProvinceColor(index) {
-        const colors = [0x4a7db4, 0x5a8fc9, 0x3a6da4, 0x6a9fd9, 0x2a5d94, 0x7aafe9, 0x4a8dc4, 0x5a9fd4, 0x3a7db4, 0x6aafe4];
-        return colors[index % colors.length];
+    function initStudents() {
+        templateAdd("曹语宸", "郑州市", 91037, provinces.HENAN, [113.58, 34.82]);
+        templateAdd("徐一凡", "深圳市", 14325, provinces.GUANGDONG, [114.01, 22.61]);
+        templateAdd("饶科宇", "北京市", 10001, provinces.BEIJING, [116.33, 40.01]);
+        templateAdd("陈家睿", "北京市", 14430, provinces.BEIJING, [116.70, 40.38]);
+        templateAdd("刘峻嘉", "北京市", 14430, provinces.BEIJING, [116.70, 40.38]);
+        templateAdd("黄永锐", "西安市", 10698, provinces.SHANNXI, [108.99, 34.25]);
+        templateAdd("洪靖雅", "西安市", 10698, provinces.SHANNXI, [108.99, 34.25]);
+        templateAdd("杨朔", "西安市", 10698, provinces.SHANNXI, [108.99, 34.25]);
+        templateAdd("李国祯", "西安市", 10000, provinces.SHANNXI, [109.04, 34.28]);
+        templateAdd("刘鸿儒", "合肥市", 10358, provinces.ANHUI, [117.28, 31.84]);
     }
 
-    function getCoordinates(feature) {
-        const coords = [];
-        const geometry = feature.geometry;
-        if (geometry.type === 'Polygon') {
-            coords.push(geometry.coordinates[0]);
-        } else if (geometry.type === 'MultiPolygon') {
-            geometry.coordinates.forEach(poly => coords.push(poly[0]));
-        }
-        return coords;
+    // ==================== 3. 顶面交错多色哈希计算 ====================
+    function* getProvinceColor() {
+        // === Neutral Deep Grays (R=G=B，纯正深灰) ===
+        yield 0x1F1F1F;  // #1  最暗灰
+        yield 0x232323;  // #2
+        yield 0x606060;  // #3
+        yield 0x313131;  // #4
+        yield 0x282828;  // #5
+        yield 0x2F2F2F;  // #6
+        yield 0x363636;  // #7
+        yield 0x404040;  // #8
+        yield 0x444444;  // #9
+        yield 0x4B4B4B;  // #10
+        yield 0x525252;  // #11 中深灰
+
+        // === Warm Deep Grays (R>G>B，暖棕调深灰) ===
+        yield 0x1D120A;  // #12 最暗暖灰
+        yield 0x191411;  // #13
+        yield 0x201B18;  // #14
+        yield 0x3A221F;  // #15
+        yield 0x2E2926;  // #16
+        yield 0x35302D;  // #17
+        yield 0x3C3734;  // #18
+        yield 0x503E3B;  // #19
+        yield 0x4A4542;  // #20
+        yield 0x514C49;  // #21
+        yield 0x585350;  // #22 中深暖灰
+
+        // === Cool Deep Grays (B>G>R，冷蓝调深灰) ===
+        yield 0x0A0D12;  // #23 最暗冷灰
+        yield 0x111419;  // #24
+        yield 0x181B20;  // #25
+        yield 0x1F2227;  // #26
+        yield 0x26292E;  // #27
+        yield 0x2D3035;  // #28
+        yield 0x34373C;  // #29
+        yield 0x3B3E43;  // #30
+        yield 0x42454A;  // #31
+        yield 0x494C51;  // #32
+        yield 0x505358;  // #33 中深冷灰
+        yield 0x20263A;
+        yield 0x3D3F58;
     }
 
-    function createProvinceMesh(feature, color, index) {
-        const coordsList = getCoordinates(feature);
-        if (coordsList.length === 0) return null;
-        const shapes = [];
-        coordsList.forEach((coords) => {
-            let points = coords.map(([lng, lat]) => {
-                const [x, y] = projection([lng, lat]);
-                return new THREE.Vector2(x, -y);
-            });
-            if (isClockwise(points)) points.reverse();
-            shapes.push(new THREE.Shape(points));
-        });
-        if (shapes.length === 0) return null;
-        const geometry = new THREE.ExtrudeGeometry(shapes, {
-            depth: PROVINCE_DEFAULT_HEIGHT,
-            bevelEnabled: true,
-            bevelThickness: 0.3,
-            bevelSize: 0.2,
-            bevelSegments: 3,
-        });
-        geometry.computeVertexNormals();
-        const material = new THREE.MeshStandardMaterial({
-            color: color,
-            emissive: new THREE.Color(color).multiplyScalar(0.15),
-            roughness: 0.4,
-            metalness: 0.1,
-        });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.userData = {
-            type: 'province',
-            provinceName: feature.properties.name || feature.properties.NAME || `省份${index}`,
-            defaultColor: color,
-        };
-        interactiveObjects.push(mesh);
-        return mesh;
-    }
-
-    function createProvinceBorder(feature) {
-        const coordsList = getCoordinates(feature);
-        if (coordsList.length === 0) return null;
-        const group = new THREE.Group();
-        coordsList.forEach((coords) => {
-            const points = coords.map(([lng, lat]) => {
-                const [x, y] = projection([lng, lat]);
-                return new THREE.Vector3(x, -y, PROVINCE_FLOAT_HEIGHT);
-            });
-            const geometry = new THREE.BufferGeometry().setFromPoints(points);
-            const material = new THREE.LineBasicMaterial({color: 0x88ccff, transparent: true, opacity: 0.5});
-            group.add(new THREE.Line(geometry, material));
-        });
-        return group;
-    }
-
-    // ================= 公告牌标记 =================
-    function addMarker(lng, lat, options = {}) {
-        const { color = '#ff6644', label = '标记', height = BILLBOARD_HEIGHT } = options;
-        const [x, y] = projection([lng, lat]);
-        const pos = new THREE.Vector3(x, -y, PROVINCE_DEFAULT_HEIGHT); // 地面点（固定）
-
-        // ---- 创建引线（使用 Line2 粗线） ----
-        const start = pos.clone();
-        const end = pos.clone().setZ(height);
-        const lineGeo = new LineGeometry();
-        lineGeo.setPositions([start.x, start.y, start.z, end.x, end.y, end.z]);
-        const c = new THREE.Color(color);
-        const rgb = [Math.floor(c.r*255), Math.floor(c.g*255), Math.floor(c.b*255)];
-        lineGeo.setColors([...rgb, ...rgb]);
-
-        const lineMat = new LineMaterial({
-            linewidth: 5,
-            vertexColors: true,
-            resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
-            transparent: true,
-            opacity: 0.8,
-        });
-        let line = new Line2(lineGeo, lineMat);
-        line.geometry.attributes.position.needsUpdate = true;
-        line.computeLineDistances();
-        provinceGroup.add(line);
-
-        // ---- 创建 CSS2D 卡片 ----
-        const cardDiv = document.createElement('div');
-        cardDiv.textContent = label;
-        cardDiv.className = 'marker-card';
-        cardDiv.style.borderColor = color;
-        const cardLabel = new CSS2DObject(cardDiv);
-        cardLabel.position.copy(end);
-        provinceGroup.add(cardLabel);
-
-        // ---- 存储标记数据 ----
-        const markerData = {
-            pos: pos.clone(),              // 固定地面点
-            offset: new THREE.Vector3(0, 0, 0),
-            height: height,
-            line: line,
-            card: cardLabel,
-            update: function() {
-                const end = this.pos.clone().add(this.offset).setZ(this.height);
-
-                // 更新 Line2 几何体
-                this.line.geometry.attributes.instanceStart.setX(0, this.pos.x);
-                this.line.geometry.attributes.instanceStart.setY(0, this.pos.y);
-                this.line.geometry.attributes.instanceEnd.setX(0, this.pos.x + this.offset.x);
-                this.line.geometry.attributes.instanceEnd.setY(0, this.pos.y + this.offset.y);
-                this.line.geometry.attributes.instanceStart.needsUpdate = true;
-                this.line.geometry.attributes.instanceEnd.needsUpdate = true;
-
-                // 更新卡片位置
-                this.card.position.copy(end);
+    // 同坐标聚合
+    function clusterPins() {
+        pinClusters = [];
+        students.forEach((student) => {
+            const key = `${student.coords[0].toFixed(5)}_${student.coords[1].toFixed(5)}`;
+            let cluster = pinClusters.find(c => c.key === key);
+            if (!cluster) {
+                cluster = {
+                    key: key,
+                    coords: student.coords,
+                    students: [],
+                    pin3D: null,
+                    ring: null
+                };
+                pinClusters.push(cluster);
             }
-        };
-        markerList.push(markerData);
-        return markerData;
+            cluster.students.push(student);
+            student.clusterIdx = cluster.students.length - 1;
+        });
     }
 
-    // ----- 排斥迭代（不修改 pos）-----
-    function resolveOverlaps(iterations = 15, minDistance = 5, pushStrength = 0.3) {
-        for (let iter = 0; iter < iterations; iter++) {
-            const deltas = markerList.map(() => new THREE.Vector3(0, 0, 0));
+    // 侧边栏折叠
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const toggleIcon = document.getElementById('toggle-icon');
 
-            for (let i = 0; i < markerList.length; i++) {
-                for (let j = i + 1; j < markerList.length; j++) {
-                    const a = markerList[i];
-                    const b = markerList[j];
-                    const pA = a.pos.clone().add(a.offset);
-                    const pB = b.pos.clone().add(b.offset);
-                    const dx = Math.max(pA.x - pB.x, 0.001);
-                    const dy = Math.max(pA.y - pB.y, 0.001);
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < minDistance) {
-                        const force = (minDistance - dist) * pushStrength;
-                        const normX = Math.max(dx / dist, 0.001);
-                        const normY = Math.max(dy / dist, 0.001);
-                        deltas[i].x += normX * force;
-                        deltas[i].y += normY * force;
-                        deltas[j].x -= normX * force;
-                        deltas[j].y -= normY * force;
+    function updateSidebarState() {
+        if (sidebarOpen) {
+            sidebar.classList.remove('-translate-x-[110%]');
+            sidebar.classList.add('translate-x-0');
+            toggleIcon.className = 'fa-solid fa-xmark text-sm';
+        } else {
+            sidebar.classList.remove('translate-x-0');
+            sidebar.classList.add('-translate-x-[110%]');
+            toggleIcon.className = 'fa-solid fa-bars text-sm';
+        }
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+        sidebarOpen = !sidebarOpen;
+        updateSidebarState();
+    });
+
+    // 定义查找函数
+    function getUniversityByCode(code) {
+        for (let item of universities) {
+            if (item.code === code) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    // ==================== 4. 初始化 Three.js ====================
+    function initThree() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x15213d);
+
+        camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 48, 60);
+
+        renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = false;
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2.15;
+        controls.minDistance = 15;
+        controls.maxDistance = 120;
+
+        // [修改控制操作]：左键拖拽平移，右键按住旋转
+        controls.mouseButtons = {
+            LEFT: THREE.MOUSE.PAN,      // 左键 -> 平移
+            MIDDLE: THREE.MOUSE.DOLLY,  // 中键 -> 缩放
+            RIGHT: THREE.MOUSE.ROTATE   // 右键 -> 旋转
+        };
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+        dirLight.position.set(15, 35, 15);
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+        fillLight.position.set(-15, -10, -15);
+        scene.add(fillLight);
+
+        const gridHelper = new THREE.GridHelper(120, 30, 0x1e293b, 0x0f172a);
+        gridHelper.position.y = -0.5;
+        scene.add(gridHelper);
+
+        mapGroup = new THREE.Group();
+        pinsGroup = new THREE.Group();
+        scene.add(mapGroup);
+        scene.add(pinsGroup);
+
+        window.addEventListener('resize', onWindowResize);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('click', onSceneClick);
+
+        updateSidebarState();
+    }
+
+    // ==================== 5. 绘制三维地图 ====================
+    function loadMap() {
+        fetch('./outline.json')
+            .then(res => {
+                if (!res.ok) throw new Error("网络错误");
+                return res.json();
+            })
+            .then(geojson => {
+                clusterPins();
+                build3DMap(geojson);
+                createPins();
+                createStudentUI();
+                renderSidebar();
+                updateStats();
+                document.getElementById('loading').classList.add('opacity-0');
+                setTimeout(() => document.getElementById('loading').remove(), 500);
+            })
+            .catch(err => {
+                console.error("加载地理数据失败：", err);
+                alert("网络加载地理数据超时，请刷新重试。");
+            });
+    }
+
+    function build3DMap(geojson) {
+        geojson.features.forEach(feature => {
+            const provinceName = feature.properties.name || "未知";
+            const provinceGroup = new THREE.Group();
+            provinceGroup.name = provinceName;
+
+            const coordinates = feature.geometry.coordinates;
+            const type = feature.geometry.type;
+
+            if (type === "Polygon") {
+                createProvinceMesh(coordinates, provinceGroup);
+            } else if (type === "MultiPolygon") {
+                coordinates.forEach(polygonCoords => {
+                    createProvinceMesh(polygonCoords, provinceGroup);
+                });
+            }
+            mapGroup.add(provinceGroup);
+        });
+        mapGroup.rotation.x = -Math.PI / 2;
+    }
+
+    function createProvinceMesh(polygonCoords, group) {
+        const shape = new THREE.Shape();
+        const outer = polygonCoords[0];
+
+        const p0 = projection(outer[0]);
+        shape.moveTo(p0[0], -p0[1]);
+        for (let i = 1; i < outer.length; i++) {
+            const p = projection(outer[i]);
+            shape.lineTo(p[0], -p[1]);
+        }
+
+        for (let h = 1; h < polygonCoords.length; h++) {
+            const hole = polygonCoords[h];
+            const holePath = new THREE.Path();
+            const hp0 = projection(hole[0]);
+            holePath.moveTo(hp0[0], -hp0[1]);
+            for (let i = 1; i < hole.length; i++) {
+                const hp = projection(hole[i]);
+                holePath.lineTo(hp[0], -hp[1]);
+            }
+            shape.holes.push(holePath);
+        }
+
+        const extrudeSettings = {
+            depth: MAP_DEPTH,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.05,
+            bevelThickness: 0.05
+        };
+
+        const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        if (!provinceColorMap.has(group.name)) {
+            provinceColorMap.set(group.name, colorPicker.next().value);
+        }
+        console.log(group.name, provinceColorMap.size);
+        const faceMat = new THREE.MeshStandardMaterial({
+            color: provinceColorMap.get(group.name),
+            roughness: 0.45,
+            metalness: 0.4,
+            flatShading: true,
+            emissive: 0x000000,
+            emissiveIntensity: 0.0
+        });
+        const sideMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            roughness: 0.6,
+            metalness: 0.3
+        });
+
+        const mesh = new THREE.Mesh(geometry, [faceMat, sideMat]);
+        group.add(mesh);
+
+        const linePoints = [];
+        outer.forEach(coord => {
+            const p = projection(coord);
+            linePoints.push(new THREE.Vector3(p[0], -p[1], MAP_DEPTH + 0.02));
+        });
+        const lineGeom = new THREE.BufferGeometry().setFromPoints(linePoints);
+        const lineMat = new THREE.LineBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.75
+        });
+        const borderLine = new THREE.Line(lineGeom, lineMat);
+        group.add(borderLine);
+    }
+
+    // ==================== 6. 三维图钉渲染 ====================
+    function createPins() {
+        pinsGroup.clear();
+        pinClusters.forEach((cluster) => {
+            const p = projection(cluster.coords);
+            const x = p[0];
+            const z = p[1];
+
+            const pinGroup = new THREE.Group();
+            pinGroup.position.set(x, MAP_DEPTH, z);
+
+            const sphereGeom = new THREE.SphereGeometry(0.35, 16, 16);
+            const sphereMat = new THREE.MeshBasicMaterial({color: 0xf43f5e});
+            const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+            sphere.position.y = 1.0;
+            pinGroup.add(sphere);
+
+            const cylGeom = new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8);
+            const cyl = new THREE.Mesh(cylGeom, sphereMat);
+            cyl.position.y = 0.5;
+            pinGroup.add(cyl);
+
+            const ringGeom = new THREE.RingGeometry(0.08, 0.35, 32);
+            ringGeom.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                transparent: true,
+                opacity: 0.8,
+                side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(ringGeom, ringMat);
+            ring.position.y = 0.1;
+            pinGroup.add(ring);
+
+            pinsGroup.add(pinGroup);
+
+            cluster.pin3D = pinGroup;
+            cluster.ring = ring;
+
+            cluster.students.forEach(student => {
+                student.pin3D = pinGroup;
+                student.ring = ring;
+            });
+        });
+    }
+
+    // ==================== 7. 动态生成 2D 名字气泡药丸 & 详细框 ====================
+    function createStudentUI() {
+        const badgesContainer = document.getElementById('badges-container');
+        const cardsContainer = document.getElementById('cards-container');
+
+        badgesContainer.innerHTML = '';
+        cardsContainer.innerHTML = '';
+        activeCards = [];
+
+        const isMobile = window.innerWidth < 768;
+        const cardWidth = isMobile ? 165 : 210;
+
+        students.forEach((s, idx) => {
+            const badge = document.createElement('div');
+            badge.id = `badge-${idx}`;
+            badge.className = `absolute pointer-events-auto bg-slate-900/80 backdrop-blur-sm border border-sky-400/50 rounded-full px-2.5 py-0.5 text-[14px] text-sky-200 font-medium cursor-pointer shadow-md shadow-sky-500/10 hover:bg-sky-500 hover:text-white hover:border-sky-300 transition-all duration-200 select-none whitespace-nowrap`;
+            badge.innerText = s.name;
+
+            badge.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleStudentDetails(idx);
+            });
+            badgesContainer.appendChild(badge);
+
+            const card = document.createElement('div');
+            card.id = `card-${idx}`;
+            card.className = `absolute pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-sky-500/30 rounded-lg p-2.5 sm:p-3 shadow-lg shadow-sky-500/10 hover:border-rose-500/60 transition-colors duration-200 select-none`;
+            card.style.width = `${cardWidth}px`;
+            card.style.transform = `translate(-999px, -999px)`;
+
+            card.innerHTML = `
+                    <div class="relative flex items-start justify-between gap-1 pr-3">
+                        <button onclick="toggleStudentDetails(${idx}); event.stopPropagation();" class="absolute -top-1.5 -right-1 text-slate-500 hover:text-rose-400 p-0.5 transition-colors">
+                            <i class="fa-solid fa-xmark text-[11px]"></i>
+                        </button>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-bold text-white text-[11px] sm:text-[13px] flex items-center gap-1.5 truncate">
+                                <i class="fa-solid fa-user text-rose-400 text-[10px]"></i>
+                                ${s.name}
+                            </h4>
+                            <p class="text-[9px] sm:text-[11px] text-sky-300 mt-1 truncate">
+                                <i class="fa-solid fa-graduation-cap text-[9px]"></i>
+                                ${s.university.name}
+                            </p>
+                            <p class="text-[8px] sm:text-[10px] text-slate-400 mt-0.5 truncate">
+                                <i class="fa-solid fa-location-dot text-[8px]"></i>
+                                ${s.city} (${s.province})
+                            </p>
+                            <p class="text-[8px] sm:text-[10px] text-slate-400 mt-0.5 truncate">
+                                <i class="fa-solid fa-hashtag text-[8px]"></i>
+                                ${
+                                    s.university.tags.map((tag) => tag)
+                                }
+                            </p>
+                        </div>
+                    </div>
+                `;
+            cardsContainer.appendChild(card);
+
+            activeCards.push({
+                el: card,
+                badgeEl: badge,
+                student: s,
+                idx: idx,
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2,
+                targetX: 0,
+                targetY: 0,
+                projX: 0,
+                projY: 0,
+                side: 'left',
+                width: cardWidth,
+                height: isMobile ? 55 : 68,
+                initialized: false,
+                visible: true,
+                badgeX: 0,
+                badgeY: 0,
+                badgeActualX: null,
+                badgeActualY: null
+            });
+        });
+    }
+
+    function toggleStudentDetails(idx) {
+        const student = students[idx];
+        student.showDetails = !student.showDetails;
+
+        const badge = document.getElementById(`badge-${idx}`);
+        if (student.showDetails) {
+            badge.classList.remove('bg-slate-900/80', 'text-sky-200', 'border-sky-400/50');
+            badge.classList.add('bg-rose-500', 'text-white', 'border-rose-400');
+        } else {
+            badge.classList.add('bg-slate-900/80', 'text-sky-200', 'border-sky-400/50');
+            badge.classList.remove('bg-rose-500', 'text-white', 'border-rose-400');
+        }
+    }
+
+    // ==================== 8. 核心位置解算 & 动态牵引连线算法 ====================
+    function updateUIPositions() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const isMobile = width < 768;
+
+        const leftCards = [];
+        const rightCards = [];
+        const tempV = new THREE.Vector3();
+
+        const cardWidth = isMobile ? 165 : 210;
+        const cardHeight = isMobile ? 55 : 75;
+        const gap = isMobile ? 30 : 40;
+
+        activeCards.forEach(card => {
+            if (card.student.pin3D) {
+                card.student.pin3D.children[0].getWorldPosition(tempV);
+                const tempVProject = tempV.clone();
+                tempVProject.project(camera);
+
+                const sx = (tempVProject.x * 0.5 + 0.5) * width;
+                const sy = -(tempVProject.y * 0.5 - 0.5) * height;
+
+                card.projX = sx;
+                card.projY = sy;
+                card.inFront = tempVProject.z <= 1;
+
+                if (card.visible && card.inFront) {
+                    card.badgeX = sx;
+                    card.badgeY = sy - 35 - (card.student.clusterIdx * 45);
+                }
+
+                if (card.student.showDetails && card.visible && card.inFront) {
+                    card.targetY = sy;
+                    const sidebarWidth = sidebarOpen ? (isMobile ? 240 : 288) : 0;
+
+                    if (sx < width * 0.5) {
+                        card.side = 'left';
+                        card.targetX = sidebarWidth + (isMobile ? 10 : 20);
+                    } else {
+                        card.side = 'right';
+                        card.targetX = width - cardWidth - (isMobile ? 10 : 20);
                     }
                 }
             }
+        });
 
-            // 应用偏移（仅修改 offset）
-            for (let i = 0; i < markerList.length; i++) {
-                markerList[i].offset.x += deltas[i].x;
-                markerList[i].offset.y += deltas[i].y;
-                // 限制最大偏移（可选）
-                const maxOffset = 20;
-                const off = markerList[i].offset;
-                const len = Math.sqrt(off.x*off.x + off.y*off.y);
-                if (len > maxOffset) {
-                    off.x = (off.x / len) * maxOffset;
-                    off.y = (off.y / len) * maxOffset;
+        const visibleCards = activeCards.filter(c => c.visible && c.inFront);
+        const badgeSafeWidth = 90;
+        const badgeSafeHeight = 30;
+
+        for (let iter = 0; iter < 20; iter++) {
+            for (let i = 0; i < visibleCards.length; i++) {
+                const c1 = visibleCards[i];
+                for (let j = i + 1; j < visibleCards.length; j++) {
+                    const c2 = visibleCards[j];
+
+                    if (c1.student.coords[0] === c2.student.coords[0] && c1.student.coords[1] === c2.student.coords[1]) {
+                        continue;
+                    }
+
+                    const dx = c2.badgeX - c1.badgeX;
+                    const dy = c2.badgeY - c1.badgeY;
+
+                    if (Math.abs(dx) < badgeSafeWidth && Math.abs(dy) < badgeSafeHeight) {
+                        const overlapX = badgeSafeWidth - Math.abs(dx);
+                        const overlapY = badgeSafeHeight - Math.abs(dy);
+
+                        const signX = dx === 0 ? (Math.random() > 0.5 ? 1 : -1) : Math.sign(dx);
+                        const signY = dy === 0 ? -1 : Math.sign(dy);
+
+                        if (overlapX < overlapY) {
+                            c1.badgeX -= overlapX * 0.58 * signX;
+                            c2.badgeX += overlapX * 0.58 * signX;
+                        } else {
+                            c1.badgeY -= overlapY * 0.58 * signY;
+                            c2.badgeY += overlapY * 0.58 * signY;
+                        }
+                    }
                 }
-                // 更新视觉元素
-                markerList[i].update();
             }
         }
-    }
 
-    function addBillboards() {
-        addMarker(113.58, 34.82, {label: '曹语宸 郑州市', color: '#379d05' });
-        addMarker(114.01, 22.61, {label: '徐一凡 南方科技大学 深圳市', color: '#66ccff' });
-        addMarker(116.33, 40.01, {label: '饶科宇 清华大学 北京市', color: '#642ef1' });
-        addMarker(116.70, 40.38, {label: '陈家睿 中国科学院大学 北京市', color: '#ca5a78' });
-        addMarker(116.70, 40.38, {label: '刘峻嘉 中国科学院大学 北京市', color: '#0562ed' });
-        addMarker(108.99, 34.25, {label: '黄永锐 西安交通大学 西安市', color: '#f4c448'});
-        addMarker(108.99, 34.25, {label: '洪靖雅 西安交通大学 西安市', color: '#d33de4'});
-        addMarker(109.04, 34.28, {label: '李国祯 西安市', color: '#267ec6'});
+        activeCards.forEach(card => {
+            if (card.visible && card.inFront) {
+                card.badgeActualX = card.badgeActualX ?? card.badgeX;
+                card.badgeActualY = card.badgeActualY ?? card.badgeY;
 
-    }
+                card.badgeActualX += (card.badgeX - card.badgeActualX) * 0.85;
+                card.badgeActualY += (card.badgeY - card.badgeActualY) * 0.85;
 
-    // ================= 加载地图数据 =================
-    fetch('./outline.json')
-        .then(res => res.json())
-        .then(data => {
-            const features = data.features || [];
-            features.forEach((feature, index) => {
-                const color = getProvinceColor(index);
-                const mesh = createProvinceMesh(feature, color, index);
-                if (mesh) provinceGroup.add(mesh);
-                const border = createProvinceBorder(feature);
-                if (border) provinceGroup.add(border);
+                card.badgeEl.style.display = 'block';
+                card.badgeEl.style.transform = `translate(${card.badgeActualX}px, ${card.badgeActualY}px) translate(-50%, -100%)`;
+            } else {
+                card.badgeEl.style.display = 'none';
+            }
+        });
+
+        activeCards.forEach(card => {
+            if (card.student.showDetails && card.visible && card.inFront) {
+                if (card.side === 'left') leftCards.push(card);
+                else rightCards.push(card);
+            } else {
+                card.el.style.transform = `translate(-999px, -999px)`;
+            }
+        });
+
+        const lists = [leftCards, rightCards];
+        lists.forEach(list => {
+            if (list.length === 0) return;
+
+            list.sort((a, b) => a.targetY - b.targetY);
+
+            list.forEach(card => {
+                if (!card.initialized) {
+                    card.x = card.targetX;
+                    card.y = card.targetY;
+                    card.initialized = true;
+                }
+                card.x += (card.targetX - card.x) * 0.15;
             });
 
-            // 居中地图
-            const box = new THREE.Box3().setFromObject(provinceGroup);
-            const center = box.getCenter(new THREE.Vector3());
-            provinceGroup.position.sub(center);
+            const minY = 75;
+            const maxY = height - 20;
 
-            addBillboards();
+            let currentY = minY;
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].y < currentY) {
+                    list[i].y = currentY;
+                }
+                currentY = list[i].y + cardHeight + gap;
+            }
 
-            resolveOverlaps();
-        })
-        .catch(err => console.error('加载地图数据失败:', err));
+            currentY = maxY;
+            for (let i = list.length - 1; i >= 0; i--) {
+                if (list[i].y + cardHeight > currentY) {
+                    list[i].y = currentY - cardHeight;
+                }
+                currentY = list[i].y - gap;
+            }
 
-    // ================= 省份悬浮交互（Raycaster）=================
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let hoveredObject = null;
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].y < minY) {
+                    list[i].y = minY;
+                }
+            }
 
-    function onPointerMove(event) {
-        const clientX = event.clientX || event.touches?.[0]?.clientX || 0;
-        const clientY = event.clientY || event.touches?.[0]?.clientY || 0;
+            list.forEach(card => {
+                card.actualY = card.actualY || card.y;
+                card.actualY += (card.y - card.actualY) * 0.15;
+            });
+        });
 
-        pointer.x = (clientX / window.innerWidth) * 2 - 1;
-        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        const svg = document.getElementById('lines-svg');
+        svg.innerHTML = '';
 
-        raycaster.setFromCamera(pointer, camera);
-        const intersects = raycaster.intersectObjects(interactiveObjects);
+        activeCards.forEach(card => {
+            if (card.visible && card.inFront && card.badgeActualX !== null) {
+                const tether = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                tether.setAttribute('x1', card.badgeActualX);
+                tether.setAttribute('y1', card.badgeActualY);
+                tether.setAttribute('x2', card.projX);
+                tether.setAttribute('y2', card.projY);
+                tether.setAttribute('stroke', 'rgba(14, 165, 233, 0.45)');
+                tether.setAttribute('stroke-width', '1');
+                svg.appendChild(tether);
+            }
+        });
 
-        if (hoveredObject) {
-            const color = hoveredObject.userData.defaultColor;
-            hoveredObject.material.color.setHex(color);
-            hoveredObject.material.emissive.setHex(color).multiplyScalar(0.15);
-            hoveredObject.position.z = 0;
-            hoveredObject = null;
-            tooltip.style.display = 'none';
+        activeCards.forEach(card => {
+            if (!card.student.showDetails || !card.visible || !card.inFront) return;
+
+            const curY = card.actualY || card.y;
+            card.el.style.transform = `translate(${card.x}px, ${curY}px)`;
+
+            let startX = (card.side === 'left') ? (card.x + cardWidth) : card.x;
+            let startY = curY + cardHeight / 2;
+            const endX = card.projX;
+            const endY = card.projY;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const strength = Math.min(150, Math.abs(endX - startX) * 0.5);
+
+            const cp1X = startX + (card.side === 'left' ? strength : -strength);
+            const cp2X = endX + (card.side === 'left' ? -strength : strength);
+
+            path.setAttribute('d', `M ${startX} ${startY} C ${cp1X} ${startY}, ${cp2X} ${endY}, ${endX} ${endY}`);
+            path.setAttribute('stroke', 'rgba(56, 189, 248, 0.45)');
+            path.setAttribute('stroke-width', isMobile ? '1' : '1.5');
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke-dasharray', '4 4');
+
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', endX);
+            circle.setAttribute('cy', endY);
+            circle.setAttribute('r', isMobile ? '2.5' : '3.5');
+            circle.setAttribute('fill', '#f43f5e');
+
+            svg.appendChild(path);
+            svg.appendChild(circle);
+        });
+    }
+
+    // ==================== 9. 点击 3D 场景图钉 ====================
+    function onSceneClick(event) {
+        if (event.target.closest('#sidebar') ||
+            event.target.closest('#sidebar-toggle') ||
+            event.target.closest('#cards-container') ||
+            event.target.closest('#badges-container')) {
+            return;
         }
 
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const intersects = raycaster.intersectObjects(pinsGroup.children, true);
         if (intersects.length > 0) {
-            const obj = intersects[0].object;
-            if (obj.userData.type === 'province') {
-                obj.material.color.setHex(0xffdd44);
-                obj.material.emissive.setHex(0xffaa00);
-                obj.position.z = PROVINCE_FLOAT_HEIGHT;
-                hoveredObject = obj;
-                tooltip.textContent = obj.userData.provinceName;
-                tooltip.style.display = 'block';
-                let left = clientX + 16;
-                let top = clientY - 10;
-                if (left + tooltip.offsetWidth > window.innerWidth) left = clientX - tooltip.offsetWidth - 16;
-                if (top + tooltip.offsetHeight > window.innerHeight) top = clientY - tooltip.offsetHeight - 10;
-                tooltip.style.left = left + 'px';
-                tooltip.style.top = top + 'px';
+            let clickedPin = intersects[0].object;
+            while (clickedPin && clickedPin.parent && clickedPin.parent !== pinsGroup) {
+                clickedPin = clickedPin.parent;
+            }
+
+            const cluster = pinClusters.find(c => c.pin3D === clickedPin);
+            if (cluster) {
+                cluster.students.forEach(s => {
+                    const idx = students.indexOf(s);
+                    toggleStudentDetails(idx);
+                });
             }
         }
     }
 
-    window.addEventListener('pointermove', onPointerMove);
+    // ==================== 10. 侧边栏联动 ====================
+    function renderSidebar(filteredStudents = students) {
+        const sidebarList = document.getElementById('sidebar-list');
+        sidebarList.innerHTML = '';
 
-    // ----- 自适应窗口 -----
-    window.addEventListener('resize', () => {
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        renderer.setSize(width, height);
-        css2dRenderer.setSize(width, height);
-    });
+        const grouped = {};
+        filteredStudents.forEach(s => {
+            if (!grouped[s.province]) grouped[s.province] = [];
+            grouped[s.province].push(s);
+        });
 
-    // ----- 动画循环（双渲染器）-----
+        if (Object.keys(grouped).length === 0) {
+            sidebarList.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 text-xs">
+                        <i class="fa-solid fa-face-frown text-lg mb-2 block"></i>
+                        没有检索到同学数据
+                    </div>
+                `;
+            return;
+        }
+
+        Object.keys(grouped).forEach(province => {
+            const provCount = grouped[province].length;
+            const provSection = document.createElement('div');
+            provSection.className = 'mb-2 border border-slate-800 rounded-lg overflow-hidden bg-slate-950/40';
+
+            let listHtml = '';
+            grouped[province].forEach(s => {
+                listHtml += `
+                        <div class="p-2 hover:bg-sky-500/10 cursor-pointer border-t border-slate-900 flex items-center justify-between transition-all group"
+                             onclick="zoomToStudent('${s.name}')">
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-white group-hover:text-sky-300 transition-colors truncate">${s.name}</div>
+                                <div class="text-[10px] text-slate-400 truncate mt-0.5">${s.city} ${s.university.name}</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-600 group-hover:translate-x-0.5 transition-transform shrink-0 ml-1"></i>
+                        </div>
+                    `;
+            });
+
+            provSection.innerHTML = `
+                    <div class="flex items-center justify-between bg-slate-900/60 px-3 py-1.8 cursor-pointer border-b border-slate-800"
+                         onclick="toggleCollapse('collapse-${province}')">
+                        <span class="font-bold text-sky-400 text-[11px] sm:text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-map-pin text-[9px]"></i>
+                            ${province}
+                        </span>
+                        <span class="text-[9px] bg-sky-500/15 text-sky-300 border border-sky-500/20 px-1.5 py-0.2 rounded-full">
+                            ${provCount}
+                        </span>
+                    </div>
+                    <div id="collapse-${province}" class="block">
+                        ${listHtml}
+                    </div>
+                `;
+            sidebarList.appendChild(provSection);
+        });
+    }
+
+    function toggleCollapse(id) {
+        const el = document.getElementById(id);
+        if (el.classList.contains('hidden')) {
+            el.classList.remove('hidden');
+            el.classList.add('block');
+        } else {
+            el.classList.remove('block');
+            el.classList.add('hidden');
+        }
+    }
+
+    const mouse = new THREE.Vector2();
+    const raycaster = new THREE.Raycaster();
+
+    function onMouseMove(event) {
+        if (event.target.closest('#sidebar') || event.target.closest('#sidebar-toggle') || event.target.closest('#cards-container') || event.target.closest('#badges-container')) {
+            mouse.x = -999;
+            mouse.y = -999;
+            return;
+        }
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    function handleRaycasting() {
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(mapGroup.children, true);
+
+        let hoveredProvinceGroup = null;
+
+        if (intersects.length > 0) {
+            let obj = intersects[0].object;
+            while (obj && obj.parent && obj.parent !== mapGroup) {
+                obj = obj.parent;
+            }
+            hoveredProvinceGroup = obj;
+        }
+
+        if (currentHoveredProvince && currentHoveredProvince !== hoveredProvinceGroup) {
+            currentHoveredProvince.children.forEach(child => {
+                if (child.isMesh) {
+                    if (Array.isArray(child.material)) {
+                        child.material[0].color.setHex(provinceColorMap.get(currentHoveredProvince.name));
+                        child.material[0].emissive.setHex(0x000000);
+                    } else {
+                        child.material.color.setHex(provinceColorMap.get(currentHoveredProvince.name));
+                    }
+                }
+            });
+            currentHoveredProvince = null;
+        }
+
+        if (hoveredProvinceGroup && hoveredProvinceGroup !== currentHoveredProvince) {
+            currentHoveredProvince = hoveredProvinceGroup;
+            currentHoveredProvince.children.forEach(child => {
+                if (child.isMesh) {
+                    if (Array.isArray(child.material)) {
+                        child.material[0].color.setHex(0x0284c7);
+                        child.material[0].emissive.setHex(0x0c4a6e);
+                    } else {
+                        child.material.color.setHex(0x0284c7);
+                    }
+                }
+            });
+        }
+    }
+
+    // ==================== 11. 联动定位并强制打开详情 ====================
+    function zoomToStudent(name) {
+        const index = students.findIndex(s => s.name === name);
+        if (index === -1) return;
+
+        const student = students[index];
+        const p = projection(student.coords);
+        const x = p[0];
+        const z = p[1];
+
+        targetCameraLookAt.set(x, MAP_DEPTH, z);
+        targetCameraPos = new THREE.Vector3(x, 14, z + 18);
+        isTransitioning = true;
+
+        if (!student.showDetails) {
+            toggleStudentDetails(index);
+        }
+
+        if (student.pin3D) {
+            student.pin3D.children[0].scale.set(1.8, 1.8, 1.8);
+            setTimeout(() => student.pin3D.children[0].scale.set(1, 1, 1), 500);
+        }
+
+        if (window.innerWidth < 768 && sidebarOpen) {
+            sidebarOpen = false;
+            updateSidebarState();
+        }
+    }
+
+    // ==================== 12. 运行动画和主循环 ====================
+    let ringTime = 0;
+
     function animate() {
         requestAnimationFrame(animate);
         controls.update();
+
+        if (isTransitioning && targetCameraPos) {
+            camera.position.lerp(targetCameraPos, 0.08);
+            controls.target.lerp(targetCameraLookAt, 0.08);
+            if (camera.position.distanceTo(targetCameraPos) < 0.1) {
+                isTransitioning = false;
+            }
+        }
+
+        handleRaycasting();
+
+        ringTime += 0.03;
+        pinClusters.forEach(cluster => {
+            if (cluster.ring) {
+                const scaleVal = 1 + (ringTime % 1.5) * 1.5;
+                cluster.ring.scale.set(scaleVal, scaleVal, scaleVal);
+                cluster.ring.material.opacity = Math.max(0, 1 - (ringTime % 1.5) / 1.5);
+            }
+        });
+
+        updateUIPositions();
+
         renderer.render(scene, camera);
-        css2dRenderer.render(scene, camera);
     }
 
-    animate();
+    function updateStats() {
+        document.getElementById('total-students').innerText = students.length;
+        const uniqueProvinces = [...new Set(students.map(s => s.province))];
+        document.getElementById('total-provinces').innerText = uniqueProvinces.length;
+    }
+
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        createStudentUI();
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        const filtered = students.filter(s =>
+            s.name.toLowerCase().includes(query) ||
+            s.university.toLowerCase().includes(query) ||
+            s.province.toLowerCase().includes(query) ||
+            s.city.toLowerCase().includes(query)
+        );
+
+        activeCards.forEach(card => {
+            const matches = filtered.some(s => s.name === card.student.name);
+            card.visible = matches;
+        });
+
+        renderSidebar(filtered);
+    });
+
+    window.onload = () => {
+        initStudents();
+        initThree();
+        loadMap();
+        animate();
+        console.log(getUniversityByCode());
+    };
 </script>
 </body>
 </html>
