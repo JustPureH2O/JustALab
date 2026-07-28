@@ -13,11 +13,14 @@ let activeCards = [];
 let sidebarOpen = window.innerWidth >= 768;
 
 let pinClusters = [];
+let activeProvinces = new Set(); // 记录当前激活展现公告牌的省份
+let provinceCounts = {};        // 各省份同学人数统计
+let provinceLabels = [];        // 省份人数文本 DOM 引用
 
 const projection = d3.geoMercator()
-    .center([111.41, 31.52])
-    .scale(window.innerWidth < 768 ? 80 : 150)
-    .translate(window.innerWidth < 768 ? [0, 0, 30] : [-10, 0, 60]);
+    .center([110, 30])
+    .scale(window.innerWidth < 768 ? 30 : 50)
+    .translate([0, 0]);
 
 const MAP_DEPTH = 1.0;
 
@@ -47,20 +50,20 @@ function initStudents() {
     templateAdd("杨朔", "信息与计算科学（强基）", "西安市", 10698, [108.99, 34.25]);
     templateAdd("李国祯", "", "西安市", 10000, [109.13, 34.32]);
     templateAdd("刘鸿儒", "核工程（强基）", "合肥市", 10358, [117.28, 31.84]);
-    templateAdd("付欣睿", "核工程（强基）", "合肥市", 10358, [117.28, 31.84]);
+    templateAdd("付昕睿", "核工程（强基）", "合肥市", 10358, [117.28, 31.84]);
     templateAdd("杨镇铭", "智能科学与创新", "杭州市", 10335, [120.09, 30.31]);
     templateAdd("辜嘉盛", "", "上海市", 90026, [121.54, 31.31]);
     templateAdd("张家瑞", "通信、微电子", "成都市", 10614, [103.94, 30.76]);
     templateAdd("马高哲", "工科试验班", "天津市", 10059, [117.36, 39.11]);
-    templateAdd("颜玲宁", "大数据应用与管理", "北京市", 10030, [116.32, 39.96]);
-    templateAdd("龚雅萱", "物理学类", "成都市", 10614, [103.94, 30.76]);
+    templateAdd("颜玲宁", "大数据管理与应用", "北京市", 10030, [116.32, 39.96]);
+    templateAdd("龚雅萱", "物理学类", "成都市", 10610, [104.09, 30.64]);
     templateAdd("程玺瑞", "智能机器人", "哈尔滨市", 10213, [126.64, 45.75]);
     templateAdd("张逸航", "工科试验班", "西安市", 10698, [108.99, 34.25]);
     templateAdd("胡皓添", "临床医学", "南充市", 10634, [106.09, 30.80]);
     templateAdd("李少渊", "工科试验班", "西安市", 10698, [108.99, 34.25]);
     templateAdd("徐敏华", "临床药学", "南京市", 10316, [118.92, 31.90]);
     templateAdd("姚辰栩", "通信工程", "北京市", 10013, [116.36, 39.97]);
-    templateAdd("黄晨杰", "交通运输类", "西安市", 10698, [108.99, 34.25]);
+    templateAdd("黄晨杰", "交通运输类", "成都市", 10613, [103.99, 30.77]);
     templateAdd("邓涵琦", "物理与光电信息技术工程", "天津市", 10055, [117.17, 39.11]);
     templateAdd("张博", "自动化", "无锡市", 10295, [120.29, 31.49]);
     templateAdd("熊洋柯", "工科试验班", "上海市", 10248, [121.44, 31.21]);
@@ -74,44 +77,41 @@ function initStudents() {
 
 // ==================== 3. 顶面交错多色哈希计算 ====================
 function* getProvinceColor() {
-    // === Neutral Deep Grays (R=G=B，纯正深灰) ===
-    yield 0x1F1F1F;  // #1  最暗灰
-    yield 0x232323;  // #2
-    yield 0x606060;  // #3
-    yield 0x313131;  // #4
-    yield 0x282828;  // #5
-    yield 0x2F2F2F;  // #6
-    yield 0x363636;  // #7
-    yield 0x404040;  // #8
-    yield 0x444444;  // #9
-    yield 0x4B4B4B;  // #10
-    yield 0x525252;  // #11 中深灰
+    yield 0x1F1F1F;
+    yield 0x232323;
+    yield 0x606060;
+    yield 0x313131;
+    yield 0x282828;
+    yield 0x2F2F2F;
+    yield 0x363636;
+    yield 0x404040;
+    yield 0x444444;
+    yield 0x4B4B4B;
+    yield 0x525252;
 
-    // === Warm Deep Grays (R>G>B，暖棕调深灰) ===
-    yield 0x1D120A;  // #12 最暗暖灰
-    yield 0x191411;  // #13
-    yield 0x201B18;  // #14
-    yield 0x3A221F;  // #15
-    yield 0x2E2926;  // #16
-    yield 0x35302D;  // #17
-    yield 0x3C3734;  // #18
-    yield 0x503E3B;  // #19
-    yield 0x4A4542;  // #20
-    yield 0x514C49;  // #21
-    yield 0x585350;  // #22 中深暖灰
+    yield 0x1D120A;
+    yield 0x191411;
+    yield 0x201B18;
+    yield 0x3A221F;
+    yield 0x2E2926;
+    yield 0x35302D;
+    yield 0x3C3734;
+    yield 0x503E3B;
+    yield 0x4A4542;
+    yield 0x514C49;
+    yield 0x585350;
 
-    // === Cool Deep Grays (B>G>R，冷蓝调深灰) ===
-    yield 0x0A0D12;  // #23 最暗冷灰
-    yield 0x111419;  // #24
-    yield 0x181B20;  // #25
-    yield 0x1F2227;  // #26
-    yield 0x26292E;  // #27
-    yield 0x2D3035;  // #28
-    yield 0x34373C;  // #29
-    yield 0x3B3E43;  // #30
-    yield 0x42454A;  // #31
-    yield 0x494C51;  // #32
-    yield 0x505358;  // #33 中深冷灰
+    yield 0x0A0D12;
+    yield 0x111419;
+    yield 0x181B20;
+    yield 0x1F2227;
+    yield 0x26292E;
+    yield 0x2D3035;
+    yield 0x34373C;
+    yield 0x3B3E43;
+    yield 0x42454A;
+    yield 0x494C51;
+    yield 0x505358;
     yield 0x20263A;
     yield 0x3D3F58;
 }
@@ -166,7 +166,8 @@ function initThree() {
     scene.background = new THREE.Color(0x15213d);
 
     camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 48, 60);
+    // [平面俯视视角设定]：Z 轴设微小偏离值，防止控制器的 gimbal 锁死
+    camera.position.set(0, 65, 0.01);
 
     renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -181,12 +182,14 @@ function initThree() {
     controls.minDistance = 15;
     controls.maxDistance = 120;
 
-    // [修改控制操作]：左键拖拽平移，右键按住旋转
+    // [控制分配]：左键拖拽平移，右键旋转(由于取消旋转，右键将不起效)
     controls.mouseButtons = {
-        LEFT: THREE.MOUSE.PAN,      // 左键 -> 平移
-        MIDDLE: THREE.MOUSE.DOLLY,  // 中键 -> 缩放
-        RIGHT: THREE.MOUSE.ROTATE   // 右键 -> 旋转
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE
     };
+    // [平面图模式]：禁用视图旋转，只保留平移和缩放
+    controls.enableRotate = false;
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
     scene.add(ambientLight);
@@ -212,6 +215,11 @@ function initThree() {
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('click', onSceneClick);
 
+    // [新增监听]：只要用户开始手动操作地图，立即中止相机过渡动画，释放控制权防止视角卡死
+    controls.addEventListener('start', () => {
+        isTransitioning = false;
+    });
+
     updateSidebarState();
 }
 
@@ -224,9 +232,20 @@ function loadMap() {
         })
         .then(geojson => {
             clusterPins();
+
+            // 预统计各省份人数
+            provinceCounts = {};
+            students.forEach(s => {
+                if (s.university && s.university.province) {
+                    const prov = s.university.province;
+                    provinceCounts[prov] = (provinceCounts[prov] || 0) + 1;
+                }
+            });
+
             build3DMap(geojson);
             createPins();
             createStudentUI();
+            createProvinceLabels(); // 渲染地图表面省份人数文本
             renderSidebar();
             updateStats();
             document.getElementById('loading').classList.add('opacity-0');
@@ -254,6 +273,26 @@ function build3DMap(geojson) {
                 createProvinceMesh(polygonCoords, provinceGroup);
             });
         }
+
+        // 计算省份人数在地图上的标注坐标（质心或包围盒中心）
+        let center = feature.properties.centroid || feature.properties.center;
+        if (!center && coordinates) {
+            let xSum = 0, ySum = 0, ptCount = 0;
+            const processRing = (ring) => {
+                ring.forEach(pt => { xSum += pt[0]; ySum += pt[1]; ptCount++; });
+            };
+            if (type === "Polygon") {
+                processRing(coordinates[0]);
+            } else if (type === "MultiPolygon") {
+                coordinates.forEach(poly => processRing(poly[0]));
+            }
+            if (ptCount > 0) center = [xSum / ptCount, ySum / ptCount];
+        }
+        if (center) {
+            const p = projection(center);
+            provinceGroup.userData.center = new THREE.Vector3(p[0], MAP_DEPTH + 0.1, p[1]);
+        }
+
         mapGroup.add(provinceGroup);
     });
     mapGroup.rotation.x = -Math.PI / 2;
@@ -373,12 +412,9 @@ function createPins() {
     });
 }
 
-// ==================== 7. 动态生成 2D 名字气泡药丸 & 详细框 ====================
+// ==================== 7. 动态生成 2D 详细框 ====================
 function createStudentUI() {
-    const badgesContainer = document.getElementById('badges-container');
     const cardsContainer = document.getElementById('cards-container');
-
-    badgesContainer.innerHTML = '';
     cardsContainer.innerHTML = '';
     activeCards = [];
 
@@ -386,17 +422,6 @@ function createStudentUI() {
     const cardWidth = isMobile ? 165 : 210;
 
     students.forEach((s, idx) => {
-        const badge = document.createElement('div');
-        badge.id = `badge-${idx}`;
-        badge.className = `absolute pointer-events-auto bg-slate-900/80 backdrop-blur-sm border border-sky-400/50 rounded-full px-2.5 py-0.5 text-[14px] text-sky-200 font-medium cursor-pointer shadow-md shadow-sky-500/10 hover:bg-sky-500 hover:text-white hover:border-sky-300 transition-all duration-200 select-none whitespace-nowrap`;
-        badge.innerText = s.name;
-
-        badge.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleStudentDetails(idx);
-        });
-        badgesContainer.appendChild(badge);
-
         const card = document.createElement('div');
         card.id = `card-${idx}`;
         card.className = `absolute pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-sky-500/30 rounded-lg p-2.5 sm:p-3 shadow-lg shadow-sky-500/10 hover:border-rose-500/60 transition-colors duration-200 select-none`;
@@ -415,15 +440,15 @@ function createStudentUI() {
                             </h4>
                             <p class="text-[9px] sm:text-[11px] text-sky-300 mt-1 truncate">
                                 <i class="fa-solid fa-graduation-cap text-[9px]"></i>
-                                ${s.university.name}
+                                ${s.university ? s.university.name : "未知大学"}
                             </p>
                             <p class="text-[9px] sm:text-[11px] text-slate-400 mt-1 truncate">
                                 <i class="fa-solid fa-graduation-cap text-[9px]"></i>
-                                ${s.major}
+                                ${s.major || "未知专业"}
                             </p>
                             <p class="text-[8px] sm:text-[10px] text-slate-400 mt-0.5 truncate">
                                 <i class="fa-solid fa-location-dot text-[8px]"></i>
-                                ${s.city} (${s.university.province})
+                                ${s.city} (${s.university ? s.university.province : ""})
                             </p>
                         </div>
                     </div>
@@ -432,7 +457,6 @@ function createStudentUI() {
 
         activeCards.push({
             el: card,
-            badgeEl: badge,
             student: s,
             idx: idx,
             x: window.innerWidth / 2,
@@ -445,30 +469,48 @@ function createStudentUI() {
             width: cardWidth,
             height: isMobile ? 55 : 68,
             initialized: false,
-            visible: true,
-            badgeX: 0,
-            badgeY: 0,
-            badgeActualX: null,
-            badgeActualY: null
+            visible: true
         });
+    });
+}
+
+// 动态渲染省份人数统计 DOM 节点
+function createProvinceLabels() {
+    let container = document.getElementById('prov-counts-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'prov-counts-container';
+        container.className = 'absolute inset-0 pointer-events-none z-5 overflow-hidden';
+        document.body.appendChild(container);
+    }
+    container.innerHTML = '';
+    provinceLabels = [];
+
+    mapGroup.children.forEach(provGroup => {
+        const name = provGroup.name;
+        const count = provinceCounts[name] || 0;
+
+        if (count > 0 && provGroup.userData.center) {
+            const el = document.createElement('div');
+            el.className = `absolute pointer-events-none bg-slate-950/80 backdrop-blur-sm border border-sky-500/20 text-[11px] text-sky-300 font-bold px-1.5 py-0.5 rounded shadow-md shadow-sky-500/5 whitespace-nowrap transition-opacity duration-300`;
+            el.innerHTML = `<span class="text-slate-400 font-medium">${name}</span>: <span class="text-rose-400">${count}人</span>`;
+            container.appendChild(el);
+
+            provinceLabels.push({
+                el: el,
+                pos3D: provGroup.userData.center,
+                name: name
+            });
+        }
     });
 }
 
 function toggleStudentDetails(idx) {
     const student = students[idx];
     student.showDetails = !student.showDetails;
-
-    const badge = document.getElementById(`badge-${idx}`);
-    if (student.showDetails) {
-        badge.classList.remove('bg-slate-900/80', 'text-sky-200', 'border-sky-400/50');
-        badge.classList.add('bg-rose-500', 'text-white', 'border-rose-400');
-    } else {
-        badge.classList.add('bg-slate-900/80', 'text-sky-200', 'border-sky-400/50');
-        badge.classList.remove('bg-rose-500', 'text-white', 'border-rose-400');
-    }
 }
 
-// ==================== 8. 核心位置解算 & 动态牵引连线算法 ====================
+// ==================== 8. 核心位置解算 & 排斥连线算法 ====================
 function updateUIPositions() {
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -495,12 +537,9 @@ function updateUIPositions() {
             card.projY = sy;
             card.inFront = tempVProject.z <= 1;
 
-            if (card.visible && card.inFront) {
-                card.badgeX = sx;
-                card.badgeY = sy - 35 - (card.student.clusterIdx * 45);
-            }
+            const isProvinceActive = activeProvinces.has(card.student.university ? card.student.university.province : "");
 
-            if (card.student.showDetails && card.visible && card.inFront) {
+            if (card.student.showDetails && card.visible && card.inFront && isProvinceActive) {
                 card.targetY = sy;
                 const sidebarWidth = sidebarOpen ? (isMobile ? 240 : 288) : 0;
 
@@ -515,59 +554,9 @@ function updateUIPositions() {
         }
     });
 
-    const visibleCards = activeCards.filter(c => c.visible && c.inFront);
-    const badgeSafeWidth = 90;
-    const badgeSafeHeight = 25;
-
-    for (let iter = 0; iter < 20; iter++) {
-        for (let i = 0; i < visibleCards.length; i++) {
-            const c1 = visibleCards[i];
-            for (let j = i + 1; j < visibleCards.length; j++) {
-                const c2 = visibleCards[j];
-
-                if (c1.student.coords[0] === c2.student.coords[0] && c1.student.coords[1] === c2.student.coords[1]) {
-                    continue;
-                }
-
-                const dx = c2.badgeX - c1.badgeX;
-                const dy = c2.badgeY - c1.badgeY;
-
-                if (Math.abs(dx) < badgeSafeWidth && Math.abs(dy) < badgeSafeHeight) {
-                    const overlapX = badgeSafeWidth - Math.abs(dx);
-                    const overlapY = badgeSafeHeight - Math.abs(dy);
-
-                    const signX = dx === 0 ? (Math.random() > 0.5 ? 1 : -1) : Math.sign(dx);
-                    const signY = dy === 0 ? -1 : Math.sign(dy);
-
-                    if (overlapX < overlapY) {
-                        c1.badgeX -= overlapX * 0.58 * signX;
-                        c2.badgeX += overlapX * 0.58 * signX;
-                    } else {
-                        c1.badgeY -= overlapY * 0.58 * signY;
-                        c2.badgeY += overlapY * 0.58 * signY;
-                    }
-                }
-            }
-        }
-    }
-
     activeCards.forEach(card => {
-        if (card.visible && card.inFront) {
-            card.badgeActualX = card.badgeActualX ?? card.badgeX;
-            card.badgeActualY = card.badgeActualY ?? card.badgeY;
-
-            card.badgeActualX += (card.badgeX - card.badgeActualX) * 0.85;
-            card.badgeActualY += (card.badgeY - card.badgeActualY) * 0.85;
-
-            card.badgeEl.style.display = 'block';
-            card.badgeEl.style.transform = `translate(${card.badgeActualX}px, ${card.badgeActualY}px) translate(-50%, -100%)`;
-        } else {
-            card.badgeEl.style.display = 'none';
-        }
-    });
-
-    activeCards.forEach(card => {
-        if (card.student.showDetails && card.visible && card.inFront) {
+        const isProvinceActive = activeProvinces.has(card.student.university ? card.student.university.province : "");
+        if (card.student.showDetails && card.visible && card.inFront && isProvinceActive) {
             if (card.side === 'left') leftCards.push(card);
             else rightCards.push(card);
         } else {
@@ -624,21 +613,10 @@ function updateUIPositions() {
     const svg = document.getElementById('lines-svg');
     svg.innerHTML = '';
 
+    // 绘制卡片连线（删去原名字药丸的悬浮牵引细线）
     activeCards.forEach(card => {
-        if (card.visible && card.inFront && card.badgeActualX !== null) {
-            const tether = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-            tether.setAttribute('x1', card.badgeActualX);
-            tether.setAttribute('y1', card.badgeActualY);
-            tether.setAttribute('x2', card.projX);
-            tether.setAttribute('y2', card.projY);
-            tether.setAttribute('stroke', 'rgba(14, 165, 233, 0.45)');
-            tether.setAttribute('stroke-width', '1');
-            svg.appendChild(tether);
-        }
-    });
-
-    activeCards.forEach(card => {
-        if (!card.student.showDetails || !card.visible || !card.inFront) return;
+        const isProvinceActive = activeProvinces.has(card.student.university ? card.student.university.province : "");
+        if (!card.student.showDetails || !card.visible || !card.inFront || !isProvinceActive) return;
 
         const curY = card.actualY || card.y;
         card.el.style.transform = `translate(${card.x}px, ${curY}px)`;
@@ -669,9 +647,25 @@ function updateUIPositions() {
         svg.appendChild(path);
         svg.appendChild(circle);
     });
+
+    // 渲染省份总人数位置
+    provinceLabels.forEach(label => {
+        const tempV = label.pos3D.clone();
+        tempV.project(camera);
+
+        const inFront = tempV.z <= 1;
+        if (inFront) {
+            const sx = (tempV.x * 0.5 + 0.5) * width;
+            const sy = -(tempV.y * 0.5 - 0.5) * height;
+            label.el.style.display = 'block';
+            label.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
+        } else {
+            label.el.style.display = 'none';
+        }
+    });
 }
 
-// ==================== 9. 点击 3D 场景图钉 ====================
+// ==================== 9. 点击 3D 场景 ====================
 function onSceneClick(event) {
     if (event.target.closest('#sidebar') ||
         event.target.closest('#sidebar-toggle') ||
@@ -684,15 +678,50 @@ function onSceneClick(event) {
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
 
-    const intersects = raycaster.intersectObjects(pinsGroup.children, true);
-    if (intersects.length > 0) {
-        let clickedPin = intersects[0].object;
+    // 点击省份时的检测逻辑 (过滤相交结果，仅在击中 Mesh 实体时触发，排除 Line 干扰)
+    const intersects = raycaster.intersectObjects(mapGroup.children, true);
+    const meshIntersect = intersects.find(intersect => intersect.object.isMesh);
+
+    if (meshIntersect) {
+        let obj = meshIntersect.object;
+        while (obj && obj.parent && obj.parent !== mapGroup) {
+            obj = obj.parent;
+        }
+
+        if (obj && obj.name) {
+            const provName = obj.name;
+            // 点击切换：省份展开，并直接批量切换该省份所有学生的 showDetails
+            if (activeProvinces.has(provName)) {
+                activeProvinces.delete(provName);
+                students.forEach(s => {
+                    if (s.university && s.university.province === provName) {
+                        s.showDetails = false;
+                    }
+                });
+            } else {
+                activeProvinces.add(provName);
+                students.forEach(s => {
+                    if (s.university && s.university.province === provName) {
+                        s.showDetails = true;
+                    }
+                });
+            }
+        }
+    }
+
+    // 点击图钉（保持原有点检合并组内的多同学详情逻辑）
+    const pinIntersects = raycaster.intersectObjects(pinsGroup.children, true);
+    if (pinIntersects.length > 0) {
+        let clickedPin = pinIntersects[0].object;
         while (clickedPin && clickedPin.parent && clickedPin.parent !== pinsGroup) {
             clickedPin = clickedPin.parent;
         }
 
         const cluster = pinClusters.find(c => c.pin3D === clickedPin);
         if (cluster) {
+            const provName = cluster.students[0].university ? cluster.students[0].university.province : null;
+            if (provName) activeProvinces.add(provName);
+
             cluster.students.forEach(s => {
                 const idx = students.indexOf(s);
                 toggleStudentDetails(idx);
@@ -708,8 +737,9 @@ function renderSidebar(filteredStudents = students) {
 
     const grouped = {};
     filteredStudents.forEach(s => {
-        if (!grouped[s.university.province]) grouped[s.university.province] = [];
-        grouped[s.university.province].push(s);
+        const province = s.university ? s.university.province : "其他";
+        if (!grouped[province]) grouped[province] = [];
+        grouped[province].push(s);
     });
 
     if (Object.keys(grouped).length === 0) {
@@ -734,7 +764,7 @@ function renderSidebar(filteredStudents = students) {
                              onclick="zoomToStudent('${s.name}')">
                             <div class="min-w-0">
                                 <div class="text-[11px] font-semibold text-white group-hover:text-sky-300 transition-colors truncate">${s.name}</div>
-                                <div class="text-[10px] text-slate-400 truncate mt-0.5">${s.city} ${s.university.name}</div>
+                                <div class="text-[10px] text-slate-400 truncate mt-0.5">${s.city} ${s.university ? s.university.name : "未知大学"}</div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-[9px] text-slate-600 group-hover:translate-x-0.5 transition-transform shrink-0 ml-1"></i>
                         </div>
@@ -790,8 +820,11 @@ function handleRaycasting() {
 
     let hoveredProvinceGroup = null;
 
-    if (intersects.length > 0) {
-        let obj = intersects[0].object;
+    // 过滤相交结果，仅在击中 Mesh 实体时触发，排除 Line 干扰
+    const meshIntersect = intersects.find(intersect => intersect.object.isMesh);
+
+    if (meshIntersect) {
+        let obj = meshIntersect.object;
         while (obj && obj.parent && obj.parent !== mapGroup) {
             obj = obj.parent;
         }
@@ -837,9 +870,14 @@ function zoomToStudent(name) {
     const x = p[0];
     const z = p[1];
 
+    // 平面图聚焦相机，保持 Z 轴极小偏移防止 OrbitControls 万向锁死
     targetCameraLookAt.set(x, MAP_DEPTH, z);
-    targetCameraPos = new THREE.Vector3(x, 14, z + 18);
+    targetCameraPos = new THREE.Vector3(x, 15, z + 0.01);
     isTransitioning = true;
+
+    if (student.university && student.university.province) {
+        activeProvinces.add(student.university.province);
+    }
 
     if (!student.showDetails) {
         toggleStudentDetails(index);
@@ -861,15 +899,17 @@ let ringTime = 0;
 
 function animate() {
     requestAnimationFrame(animate);
-    controls.update();
 
     if (isTransitioning && targetCameraPos) {
         camera.position.lerp(targetCameraPos, 0.08);
         controls.target.lerp(targetCameraLookAt, 0.08);
+        controls.update();
         if (camera.position.distanceTo(targetCameraPos) < 0.1) {
             isTransitioning = false;
         }
     }
+
+    controls.update();
 
     handleRaycasting();
 
@@ -889,7 +929,7 @@ function animate() {
 
 function updateStats() {
     document.getElementById('total-students').innerText = students.length;
-    const uniqueProvinces = [...new Set(students.map(s => s.university.province))];
+    const uniqueProvinces = [...new Set(students.map(s => s.university ? s.university.province : ""))].filter(Boolean);
     document.getElementById('total-provinces').innerText = uniqueProvinces.length;
 }
 
@@ -905,8 +945,8 @@ document.getElementById('search-input').addEventListener('input', (e) => {
     const query = e.target.value.toLowerCase().trim();
     const filtered = students.filter(s =>
         s.name.toLowerCase().includes(query) ||
-        s.university.name.toLowerCase().includes(query) ||
-        s.university.province.toLowerCase().includes(query) ||
+        (s.university && s.university.name.toLowerCase().includes(query)) ||
+        (s.university && s.university.province.toLowerCase().includes(query)) ||
         s.city.toLowerCase().includes(query) ||
         s.major.toLowerCase().includes(query)
     );

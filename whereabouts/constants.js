@@ -3037,7 +3037,7 @@ const universities = [
     {name: "海军大连舰艇学院", code: "91017"},
     {name: "海军潜艇学院", code: "91018"},
     {name: "海军航空大学", code: "91019"},
-    {name: "海军军医大学", code: "90026", province: provinces.GUANGDONG},
+    {name: "海军军医大学", code: "90026", province: provinces.SHANGHAI},
     {name: "空军工程大学", code: "91024"},
     {name: "空军航空大学", code: "91025"},
     {name: "空军预警学院", code: "91026"},
