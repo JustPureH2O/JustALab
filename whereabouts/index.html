@@ -21,6 +21,16 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
+        :root {
+            --local-map-size: 200px;
+            --local-map-gap: 15px;
+
+            @media(width < 768px) {
+                --local-map-size: 100px;
+                --local-map-gap: 10px;
+            }
+        }
+
         canvas {
             display: block;
         }
@@ -41,6 +51,27 @@
 
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(56, 189, 248, 0.5);
+        }
+
+        .local-frame {
+            position: fixed;
+            width: var(--local-map-size);
+            height: var(--local-map-size);
+        }
+
+        #local-frame-zhu {
+            bottom: var(--local-map-gap);
+            right: var(--local-map-gap);
+        }
+
+        #local-frame-hu {
+            bottom: calc(var(--local-map-gap) * 2 + var(--local-map-size));
+            right: var(--local-map-gap);
+        }
+
+        #local-frame-jing {
+            bottom: calc(var(--local-map-gap) * 3 + var(--local-map-size) * 2);
+            right: var(--local-map-gap);
         }
     </style>
 </head>
@@ -102,6 +133,10 @@
 
 <!-- 2D 连线 SVG 层 -->
 <svg id="lines-svg" class="absolute inset-0 pointer-events-none z-15" style="width: 100%; height: 100%;"></svg>
+
+<div id="local-frame-zhu" class="local-frame"><span>&emsp;珠三角区域 放大图</span></div>
+<div id="local-frame-hu" class="local-frame"><span>&emsp;上海 放大图</span></div>
+<div id="local-frame-jing" class="local-frame"><span>&emsp;京津区域 放大图</span></div>
 
 <script src="./constants.js"></script>
 <script src="./core.js"></script>

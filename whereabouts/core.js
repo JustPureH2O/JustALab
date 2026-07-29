@@ -6,7 +6,7 @@ const colorPicker = getProvinceColor();
 let provinceColorMap = new Map();
 
 // ==================== 2. 全局环境与自适应变量 ====================
-let scene, camera, renderer, controls;
+let scene, camera, cameraZhu, cameraHu, cameraJing, renderer, controls;
 let mapGroup, pinsGroup;
 let currentHoveredProvince = null;
 let activeCards = [];
@@ -112,7 +112,7 @@ function* getProvinceColor() {
     yield 0x42454A;
     yield 0x494C51;
     yield 0x505358;
-    yield 0x20263A;
+    yield 0xFFFFFF;
     yield 0x3D3F58;
 }
 
@@ -128,7 +128,8 @@ function clusterPins() {
                 coords: student.coords,
                 students: [],
                 pin3D: null,
-                ring: null
+                ring: null,
+                color: 0x14593d,
             };
             pinClusters.push(cluster);
         }
@@ -186,12 +187,12 @@ function initThree() {
     controls.mouseButtons = {
         LEFT: THREE.MOUSE.PAN,
         MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.PAN
+        RIGHT: THREE.MOUSE.ROTATE
     };
     controls.touches = {
-        ONE: THREE.TOUCH.PAN,          // 单指拖拽平移
-        TWO: THREE.TOUCH.DOLLY_PAN    // 双指缩放/平移
-    };
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_PAN
+    }
     // [平面图模式]：禁用视图旋转，只保留平移和缩放
     controls.enableRotate = false;
 
@@ -215,29 +216,32 @@ function initThree() {
     scene.add(mapGroup);
     scene.add(pinsGroup);
 
+    let pointerDownPos = {x: 0, y: 0};
+    let pointerDownTime = 0;
+
+    window.addEventListener('pointerdown', (e) => {
+        pointerDownPos = {x: e.clientX, y: e.clientY};
+        pointerDownTime = Date.now();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        const [dx, dy] = [pointerDownPos.x - e.clientX, pointerDownPos.y - e.clientY];
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const dt = Date.now() - pointerDownTime;
+        if (dist < 10 && dt < 300) {
+            if (e.target.closest('#sidebar') ||
+                e.target.closest('#sidebar-toggle') ||
+                e.target.closest('#cards-container') ||
+                e.target.closest('#badges-container') ||
+                e.target.closest('.local-frame')) {
+                return;
+            }
+            handleClick(e.clientX, e.clientY);
+        }
+    });
+
     window.addEventListener('resize', onWindowResize);
     window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('click', onSceneClick);
-    let pointerDownPos = { x: 0, y: 0 };
-let pointerDownTime = 0;
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-    pointerDownPos.x = e.clientX;
-    pointerDownPos.y = e.clientY;
-    pointerDownTime = Date.now();
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-    const dx = e.clientX - pointerDownPos.x;
-    const dy = e.clientY - pointerDownPos.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const dt = Date.now() - pointerDownTime;
-    // 判定为轻触（距离 < 10px 且时间 < 300ms）
-    if (dist < 10 && dt < 300) {
-        // 同样需要过滤 UI 元素
-        onSceneClick(e);
-    }
-});
 
     // [新增监听]：只要用户开始手动操作地图，立即中止相机过渡动画，释放控制权防止视角卡死
     controls.addEventListener('start', () => {
@@ -249,7 +253,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 // ==================== 5. 绘制三维地图 ====================
 function loadMap() {
-    fetch('https://lab.justpureh2o.cn/whereabouts/outline.json')
+    fetch('./outline.json')
         .then(res => {
             if (!res.ok) throw new Error("网络错误");
             return res.json();
@@ -390,6 +394,37 @@ function createProvinceMesh(polygonCoords, group) {
     group.add(borderLine);
 }
 
+function generateColor() {
+    let idx = 0;
+    const colorMap = [
+        0x73B060,
+        0xB0443C,
+        0xB0A049,
+        0x6643B0,
+        0x5DBEE0,
+        0xD11DBC,
+        0x50D1CB,
+        0x94A89E,
+        0xEEF025,
+        0xF01D66,
+        0x406E47,
+        0xCF7721,
+        0xE3E6D1,
+        0x433C82,
+        0x0F5982,
+        0xBD4865,
+        0x62BD24,
+        0xF7FF10,
+        0x46FF1A,
+        0xE591FF,
+        0x8BF29E,
+    ];
+    return () => {
+        return colorMap[idx++ % colorMap.length];
+    }
+}
+const picker = generateColor();
+
 // ==================== 6. 三维图钉渲染 ====================
 function createPins() {
     pinsGroup.clear();
@@ -401,37 +436,20 @@ function createPins() {
         const pinGroup = new THREE.Group();
         pinGroup.position.set(x, MAP_DEPTH, z);
 
-        const sphereGeom = new THREE.SphereGeometry(0.35, 16, 16);
-        const sphereMat = new THREE.MeshBasicMaterial({color: 0xf43f5e});
-        const sphere = new THREE.Mesh(sphereGeom, sphereMat);
-        sphere.position.y = 1.0;
-        pinGroup.add(sphere);
-
-        const cylGeom = new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8);
-        const cyl = new THREE.Mesh(cylGeom, sphereMat);
+        const color = picker();
+        const cylMat = new THREE.MeshBasicMaterial({color: color});
+        const cylGeom = new THREE.CylinderGeometry(0.05, 0.05, 5.5, 8);
+        const cyl = new THREE.Mesh(cylGeom, cylMat);
         cyl.position.y = 0.5;
         pinGroup.add(cyl);
-
-        const ringGeom = new THREE.RingGeometry(0.08, 0.35, 32);
-        ringGeom.rotateX(-Math.PI / 2);
-        const ringMat = new THREE.MeshBasicMaterial({
-            color: 0xf43f5e,
-            transparent: true,
-            opacity: 0.8,
-            side: THREE.DoubleSide
-        });
-        const ring = new THREE.Mesh(ringGeom, ringMat);
-        ring.position.y = 0.1;
-        pinGroup.add(ring);
 
         pinsGroup.add(pinGroup);
 
         cluster.pin3D = pinGroup;
-        cluster.ring = ring;
 
         cluster.students.forEach(student => {
             student.pin3D = pinGroup;
-            student.ring = ring;
+            student.color = color;
         });
     });
 }
@@ -448,15 +466,15 @@ function createStudentUI() {
     students.forEach((s, idx) => {
         const card = document.createElement('div');
         card.id = `card-${idx}`;
-        card.className = `absolute pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-sky-500/30 rounded-lg p-2.5 sm:p-3 shadow-lg shadow-sky-500/10 hover:border-rose-500/60 transition-colors duration-200 select-none`;
+        card.className = `absolute pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-sky-500/30 rounded-lg p-2.5 sm:p-3 shadow-lg shadow-sky-500/10 transition-colors duration-200 select-none`;
         card.style.width = `${cardWidth}px`;
         card.style.transform = `translate(-999px, -999px)`;
+        card.style.borderColor = '#' + s.color.toString(16);
+        card.style.borderWidth = '2px';
 
         card.innerHTML = `
                     <div class="relative flex items-start justify-between gap-1 pr-3">
-                        <button onclick="toggleStudentDetails(${idx}); event.stopPropagation();" class="absolute -top-1.5 -right-1 text-slate-500 hover:text-rose-400 p-0.5 transition-colors">
-                            <i class="fa-solid fa-xmark text-[11px]"></i>
-                        </button>
+
                         <div class="min-w-0 flex-1">
                             <h4 class="font-bold text-white text-[11px] sm:text-[13px] flex items-center gap-1.5 truncate">
                                 <i class="fa-solid fa-user text-rose-400 text-[10px]"></i>
@@ -475,6 +493,11 @@ function createStudentUI() {
                                 ${s.city} (${s.university ? s.university.province : ""})
                             </p>
                         </div>
+                        <div class="pr-3 mr-3">                     
+                            <button onclick="toggleStudentDetails(${idx}); event.stopPropagation();" class="absolute -top-1.5 -right-1 text-slate-500 hover:text-rose-400 p-0.5 transition-colors">
+                                <i class="fa-solid fa-xmark text-[11px]"></i>
+                            </button>
+                        </div>                        
                     </div>
                 `;
         cardsContainer.appendChild(card);
@@ -657,19 +680,12 @@ function updateUIPositions() {
         const cp2X = endX + (card.side === 'left' ? -strength : strength);
 
         path.setAttribute('d', `M ${startX} ${startY} C ${cp1X} ${startY}, ${cp2X} ${endY}, ${endX} ${endY}`);
-        path.setAttribute('stroke', 'rgba(56, 189, 248, 0.45)');
+        path.setAttribute('stroke', `#${card.student.color.toString(16)}`);
         path.setAttribute('stroke-width', isMobile ? '1' : '1.5');
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke-dasharray', '4 4');
 
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', endX);
-        circle.setAttribute('cy', endY);
-        circle.setAttribute('r', isMobile ? '2.5' : '3.5');
-        circle.setAttribute('fill', '#f43f5e');
-
         svg.appendChild(path);
-        svg.appendChild(circle);
     });
 
     // 渲染省份总人数位置
@@ -690,16 +706,27 @@ function updateUIPositions() {
 }
 
 // ==================== 9. 点击 3D 场景 ====================
-function onSceneClick(event) {
-    if (event.target.closest('#sidebar') ||
-        event.target.closest('#sidebar-toggle') ||
-        event.target.closest('#cards-container') ||
-        event.target.closest('#badges-container')) {
-        return;
+function toggleProvince(provName) {
+    if (activeProvinces.has(provName)) {
+        activeProvinces.delete(provName);
+        students.forEach(s => {
+            if (s.university && s.university.province === provName) {
+                s.showDetails = false;
+            }
+        });
+    } else {
+        activeProvinces.add(provName);
+        students.forEach(s => {
+            if (s.university && s.university.province === provName) {
+                s.showDetails = true;
+            }
+        });
     }
+}
 
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+function handleClick(x, y) {
+    mouse.x = (x / window.innerWidth) * 2 - 1;
+    mouse.y = -(y / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
 
     // 点击省份时的检测逻辑 (过滤相交结果，仅在击中 Mesh 实体时触发，排除 Line 干扰)
@@ -715,41 +742,7 @@ function onSceneClick(event) {
         if (obj && obj.name) {
             const provName = obj.name;
             // 点击切换：省份展开，并直接批量切换该省份所有学生的 showDetails
-            if (activeProvinces.has(provName)) {
-                activeProvinces.delete(provName);
-                students.forEach(s => {
-                    if (s.university && s.university.province === provName) {
-                        s.showDetails = false;
-                    }
-                });
-            } else {
-                activeProvinces.add(provName);
-                students.forEach(s => {
-                    if (s.university && s.university.province === provName) {
-                        s.showDetails = true;
-                    }
-                });
-            }
-        }
-    }
-
-    // 点击图钉（保持原有点检合并组内的多同学详情逻辑）
-    const pinIntersects = raycaster.intersectObjects(pinsGroup.children, true);
-    if (pinIntersects.length > 0) {
-        let clickedPin = pinIntersects[0].object;
-        while (clickedPin && clickedPin.parent && clickedPin.parent !== pinsGroup) {
-            clickedPin = clickedPin.parent;
-        }
-
-        const cluster = pinClusters.find(c => c.pin3D === clickedPin);
-        if (cluster) {
-            const provName = cluster.students[0].university ? cluster.students[0].university.province : null;
-            if (provName) activeProvinces.add(provName);
-
-            cluster.students.forEach(s => {
-                const idx = students.indexOf(s);
-                toggleStudentDetails(idx);
-            });
+            toggleProvince(provName);
         }
     }
 }
@@ -829,6 +822,7 @@ const mouse = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
 
 function onMouseMove(event) {
+    if (event.target.closest('.local-frame')) return;
     if (event.target.closest('#sidebar') || event.target.closest('#sidebar-toggle') || event.target.closest('#cards-container') || event.target.closest('#badges-container')) {
         mouse.x = -999;
         mouse.y = -999;
@@ -836,25 +830,10 @@ function onMouseMove(event) {
     }
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    handleRaycasting();
 }
 
-function handleRaycasting() {
-    raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(mapGroup.children, true);
-
-    let hoveredProvinceGroup = null;
-
-    // 过滤相交结果，仅在击中 Mesh 实体时触发，排除 Line 干扰
-    const meshIntersect = intersects.find(intersect => intersect.object.isMesh);
-
-    if (meshIntersect) {
-        let obj = meshIntersect.object;
-        while (obj && obj.parent && obj.parent !== mapGroup) {
-            obj = obj.parent;
-        }
-        hoveredProvinceGroup = obj;
-    }
-
+function toggleProvinceDye(hoveredProvinceGroup) {
     if (currentHoveredProvince && currentHoveredProvince !== hoveredProvinceGroup) {
         currentHoveredProvince.children.forEach(child => {
             if (child.isMesh) {
@@ -882,6 +861,26 @@ function handleRaycasting() {
             }
         });
     }
+}
+
+function handleRaycasting() {
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(mapGroup.children, true);
+
+    let hoveredProvinceGroup = null;
+
+    // 过滤相交结果，仅在击中 Mesh 实体时触发，排除 Line 干扰
+    const meshIntersect = intersects.find(intersect => intersect.object.isMesh);
+
+    if (meshIntersect) {
+        let obj = meshIntersect.object;
+        while (obj && obj.parent && obj.parent !== mapGroup) {
+            obj = obj.parent;
+        }
+        hoveredProvinceGroup = obj;
+    }
+
+    toggleProvinceDye(hoveredProvinceGroup);
 }
 
 // ==================== 11. 联动定位并强制打开详情 ====================
@@ -935,8 +934,6 @@ function animate() {
 
     controls.update();
 
-    handleRaycasting();
-
     ringTime += 0.03;
     pinClusters.forEach(cluster => {
         if (cluster.ring) {
@@ -948,7 +945,30 @@ function animate() {
 
     updateUIPositions();
 
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+    renderer.setScissorTest(false);
     renderer.render(scene, camera);
+
+    const frames = document.getElementsByClassName('local-frame');
+    for (let frame of frames) {
+        const rect = frame.getBoundingClientRect();
+        const [left, bottom] = [rect.left, window.innerHeight - rect.bottom];
+        const [w, h] = [rect.width, rect.height];
+        const [x, y] = [Math.floor(left), Math.floor(bottom)];
+        const [width, height] = [Math.floor(w), Math.floor(h)];
+
+        if (width > 0 && height > 0) {
+            renderer.setViewport(x, y, width, height);
+            renderer.setScissor(x, y, width, height);
+            renderer.setScissorTest(true);
+            frame.camera.aspect = width / height;
+            frame.camera.updateProjectionMatrix();
+            renderer.render(scene, frame.camera);
+            renderer.setScissorTest(false);
+        }
+    }
+
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
 }
 
 function updateStats() {
@@ -965,6 +985,115 @@ function onWindowResize() {
     createStudentUI();
 }
 
+let boundsLines = [];
+
+function drawRectBounds(w, s, e, n, c) {
+    let boundsLine;
+
+    const corners = [
+        projection([w, s]),
+        projection([e, s]),
+        projection([e, n]),
+        projection([w, n]),
+    ];
+
+    const points = corners.map(c => new THREE.Vector3(c[0], -c[1], MAP_DEPTH + 0.1));
+    points.push(points[0]);
+
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({
+       color: c
+    });
+    boundsLine = new THREE.Line(geometry, material);
+    boundsLine.computeLineDistances();
+    boundsLines.push(boundsLine);
+    mapGroup.add(boundsLine);
+}
+
+function createLocalView(lbx, lby, a, selector, color) {
+    const sw = projection([lbx, lby]);
+    const ne = projection([lbx + a, lby + a]);
+
+    const cx = (sw[0] + ne[0]) / 2;
+    const cz = (sw[1] + ne[1]) / 2;
+
+    const width = Math.abs(ne[0] - sw[0]);
+    const height = Math.abs(ne[1] - sw[1]);
+    const maxD = Math.max(width, height) * (1 / Math.max(width, height) + 1);
+
+    const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+    const aspect = cam.aspect;
+    const fovRad = cam.fov * Math.PI / 180;
+
+    let dist = maxD / (2 * Math.tan(fovRad / 2) * Math.max(aspect, 1));
+    cam.position.set(cx, dist, cz);
+    cam.lookAt(cx, MAP_DEPTH, cz);
+
+    document.querySelector(selector).camera = cam;
+
+    drawRectBounds(lbx, lby, lbx + a, lby + a, color);
+}
+
+function onLocalClick(event) {
+    const rect = event.target.getBoundingClientRect();
+    // 计算局部 NDC
+    const x = (event.clientX - rect.left) / rect.width * 2 - 1;
+    const y = (1 - (event.clientY - rect.top) / rect.height) * 2 - 1;
+    const ndc = new THREE.Vector2(x, y);
+
+    // 从局部相机发射射线
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(ndc, event.target.camera);
+
+    // 检测地图组（与主地图检测逻辑相同）
+    const hits = raycaster.intersectObjects(mapGroup.children, true);
+    const meshHit = hits.find(it => it.object.isMesh);
+    let hovered = null;
+    if (meshHit) {
+        let obj = meshHit.object;
+        while (obj && obj.parent && obj.parent !== mapGroup) obj = obj.parent;
+        hovered = obj;
+    }
+    if (hovered) toggleProvince(hovered.name);
+}
+
+function onLocalMousemove(event) {
+    if (!event.target.camera) return;
+
+    const rect = event.target.getBoundingClientRect();
+    // 计算局部 NDC
+    const x = (event.clientX - rect.left) / rect.width * 2 - 1;
+    const y = (1 - (event.clientY - rect.top) / rect.height) * 2 - 1;
+    const ndc = new THREE.Vector2(x, y);
+
+    // 从局部相机发射射线
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(ndc, event.target.camera);
+
+    // 检测地图组（与主地图检测逻辑相同）
+    const hits = raycaster.intersectObjects(mapGroup.children, true);
+    const meshHit = hits.find(it => it.object.isMesh);
+    let hovered = null;
+    if (meshHit) {
+        let obj = meshHit.object;
+        while (obj && obj.parent && obj.parent !== mapGroup) obj = obj.parent;
+        hovered = obj;
+    }
+    toggleProvinceDye(hovered);
+}
+
+function initLocal() {
+    createLocalView(113.41, 21.85, 0.8, '#local-frame-zhu', 0xFFAA00);
+    createLocalView(121, 30.5, 1.6, '#local-frame-hu', 0xD156AD);
+    createLocalView(115.20, 38.30, 3, '#local-frame-jing', 0xA830D4);
+
+    const list = document.getElementsByClassName('local-frame');
+    for (let element of list) {
+        element.addEventListener('click', onLocalClick);
+        element.addEventListener('mousemove', onLocalMousemove);
+    }
+}
+
 document.getElementById('search-input').addEventListener('input', (e) => {
     const query = e.target.value.toLowerCase().trim();
     const filtered = students.filter(s =>
@@ -976,8 +1105,7 @@ document.getElementById('search-input').addEventListener('input', (e) => {
     );
 
     activeCards.forEach(card => {
-        const matches = filtered.some(s => s.name === card.student.name);
-        card.visible = matches;
+        card.visible = filtered.some(s => s.name === card.student.name);
     });
 
     renderSidebar(filtered);
@@ -986,6 +1114,7 @@ document.getElementById('search-input').addEventListener('input', (e) => {
 window.onload = () => {
     initStudents();
     initThree();
+    initLocal();
     loadMap();
     animate();
 };
