@@ -218,6 +218,26 @@ function initThree() {
     window.addEventListener('resize', onWindowResize);
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('click', onSceneClick);
+    let pointerDownPos = { x: 0, y: 0 };
+let pointerDownTime = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointerDownPos.x = e.clientX;
+    pointerDownPos.y = e.clientY;
+    pointerDownTime = Date.now();
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - pointerDownPos.x;
+    const dy = e.clientY - pointerDownPos.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const dt = Date.now() - pointerDownTime;
+    // 判定为轻触（距离 < 10px 且时间 < 300ms）
+    if (dist < 10 && dt < 300) {
+        // 同样需要过滤 UI 元素
+        onSceneClick(e);
+    }
+});
 
     // [新增监听]：只要用户开始手动操作地图，立即中止相机过渡动画，释放控制权防止视角卡死
     controls.addEventListener('start', () => {
@@ -961,28 +981,6 @@ document.getElementById('search-input').addEventListener('input', (e) => {
     });
 
     renderSidebar(filtered);
-});
-
-
-let pointerDownPos = { x: 0, y: 0 };
-let pointerDownTime = 0;
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-    pointerDownPos.x = e.clientX;
-    pointerDownPos.y = e.clientY;
-    pointerDownTime = Date.now();
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-    const dx = e.clientX - pointerDownPos.x;
-    const dy = e.clientY - pointerDownPos.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const dt = Date.now() - pointerDownTime;
-    // 判定为轻触（距离 < 10px 且时间 < 300ms）
-    if (dist < 10 && dt < 300) {
-        // 同样需要过滤 UI 元素
-        onSceneClick(e);
-    }
 });
 
 window.onload = () => {
