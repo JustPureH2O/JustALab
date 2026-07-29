@@ -186,7 +186,11 @@ function initThree() {
     controls.mouseButtons = {
         LEFT: THREE.MOUSE.PAN,
         MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.ROTATE
+        RIGHT: THREE.MOUSE.PAN
+    };
+    controls.touches = {
+        ONE: THREE.TOUCH.PAN,          // 单指拖拽平移
+        TWO: THREE.TOUCH.DOLLY_PAN    // 双指缩放/平移
     };
     // [平面图模式]：禁用视图旋转，只保留平移和缩放
     controls.enableRotate = false;
@@ -957,6 +961,28 @@ document.getElementById('search-input').addEventListener('input', (e) => {
     });
 
     renderSidebar(filtered);
+});
+
+
+let pointerDownPos = { x: 0, y: 0 };
+let pointerDownTime = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointerDownPos.x = e.clientX;
+    pointerDownPos.y = e.clientY;
+    pointerDownTime = Date.now();
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - pointerDownPos.x;
+    const dy = e.clientY - pointerDownPos.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const dt = Date.now() - pointerDownTime;
+    // 判定为轻触（距离 < 10px 且时间 < 300ms）
+    if (dist < 10 && dt < 300) {
+        // 同样需要过滤 UI 元素
+        onSceneClick(e);
+    }
 });
 
 window.onload = () => {
