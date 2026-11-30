@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101312"><meta name="description" content="Baulk Club 在线 3D 斯诺克：切换机位、瞄准出杆，在同一台设备上进行双人对局。"><title>Baulk Club · Match Room</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="index.css"><script defer src="dist/bundle.js"></script></head>
+<body>
+<header class="mast"><div class="mast-inner"><div class="brand"><img src="favicon.svg" alt=""><span>BAULK<span class="light">CLUB</span></span></div><span class="brand-type">SNOOKER SIMULATOR</span><div class="header-actions"><button id="sound" aria-label="关闭音效" title="关闭音效" data-icon="sound"></button><span class="vline"></span><button id="help"><i data-icon="help"></i><span>操作指南</span></button></div></div></header>
+<main><div class="room-title"><div><div class="kicker"><b></b> THE CLUBHOUSE</div><h1>Match Room<span>.</span></h1></div><button id="new-game" class="outline"><i data-icon="reset"></i>重新开局</button></div>
+<div class="layout"><section class="left">
+<div class="arena"><div class="scoreboard">
+<div class="player active" id="p0"><div class="player-symbol"><i data-icon="person"></i></div><div class="player-label"><small>PLAYER 01</small><strong>玩家一</strong></div><span class="score" id="score0">0</span></div>
+<div class="frame"><i data-icon="trophy"></i><small>FRAME <span id="frame-number">01</span></small></div>
+<div class="player reverse" id="p1"><div class="player-symbol"><i data-icon="person"></i></div><div class="player-label"><small>PLAYER 02</small><strong>玩家二</strong></div><span class="score" id="score1">0</span></div></div>
+<div id="viewport" tabindex="0" aria-label="3D 球桌，点按台面瞄准，空格击球"><div id="scene"></div><div class="viewport-label"><span class="live"><b></b> LIVE</span><span class="table-no">TABLE 01</span></div><button id="full" title="全屏球桌" aria-label="全屏球桌"><i data-icon="expand"></i></button><span class="camera-label"><i data-icon="camera"></i><span id="cam-label">CLUB CAMERA</span></span><span id="turn-hint"><b></b>玩家一瞄准中</span></div>
+<div class="viewbar"><div class="viewset"><i class="maincam" data-icon="camera"></i><button id="perspective" class="selected" aria-pressed="true"><i data-icon="cube"></i>真实视角</button><button id="overhead" aria-pressed="false"><i data-icon="overhead"></i>俯瞰视角</button></div><span class="shortcut"><kbd>V</kbd> 切换视角</span></div></div>
+<section class="feed panel"><div class="sectionhead"><h2><i data-icon="wave"></i>球房实况</h2><span class="meta">MATCH FEED</span></div><div id="feed" role="log" aria-live="polite"></div></section>
+</section>
+<aside><section class="console panel"><div class="sectionhead"><h2><i data-icon="sliders"></i>击球控制</h2><span class="console-light"></span></div>
+<div class="console-body"><div class="onball"><div><small class="meta">BALL ON</small><div class="target-label">当前目标球</div></div><div class="target"><span id="target-orb" class="orb red"></span><strong id="target-name">红球</strong></div></div>
+<div class="power"><div class="labelrow"><label for="power">击球力度</label><strong><span id="power-val">65</span><small>%</small></strong></div><input type="range" min="5" max="100" step="1" value="65" id="power"><div class="rangemarks"><span>MIN</span><span>MAX</span></div></div>
+<div class="aim"><div class="labelrow"><span>瞄准微调</span><span class="degrees" id="degrees">0.0°</span></div><div class="adjust"><button id="aim-left" aria-label="向左微调"><i data-icon="left"></i></button><span class="ruler"></span><button id="aim-right" aria-label="向右微调"><i data-icon="right"></i></button></div></div>
+<button id="strike"><i data-icon="cue"></i><strong>出杆击球</strong><kbd>SPACE</kbd></button><p class="aim-tip"><i data-icon="mouse"></i>点按台面瞄准，空格键击球</p></div></section>
+<section class="values panel"><div class="sectionhead"><h2><i data-icon="balls"></i>球值速查</h2><span class="meta">POINTS</span></div><div id="values"></div></section>
+<section class="replay panel"><button id="replay" disabled><i data-icon="replay"></i><span>上一杆回放</span><kbd>R</kbd></button></section>
+</aside></div></main>
+<footer><span><b></b> 本地双人对局</span><span>BAULK CLUB <em>/</em> SNOOKER SIMULATOR</span></footer>
+<dialog id="dialog"><div class="dialog-bar"><span class="meta">BAULK CLUB</span><button id="close" aria-label="关闭"><i data-icon="x"></i></button></div><div id="dialog-content"></div></dialog>
+</body></html>
