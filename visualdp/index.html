@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DP LAB · 动态规划可视化教室 | JustALab</title>
+<meta name="description" content="JustALab 出品的 DP LAB：用可单步回放的动画讲解背包九讲、LIS/LCS、区间 DP、单调队列优化与斜率优化，共 17 个动态规划可视化演示。">
+<meta name="keywords" content="动态规划, DP, 背包九讲, 0/1背包, 完全背包, 多重背包, 混合背包, 二维费用背包, 分组背包, 有依赖的背包, 背包方案数, LIS, 最长上升子序列, LCS, 最长公共子序列, 区间DP, 单调队列优化, 斜率优化, 凸包优化, 算法可视化, JustALab, JustPureH2O">
+<meta name="author" content="JustPureH2O">
+<meta name="publisher" content="JustALab">
+<meta name="copyright" content="JustALab">
+<meta name="application-name" content="DP LAB">
+<meta name="apple-mobile-web-app-title" content="DP LAB">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
+<meta name="googlebot" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://lab.justpureh2o.cn/visualdp/">
+<link rel="alternate" hreflang="zh-CN" href="https://lab.justpureh2o.cn/visualdp/">
+<link rel="alternate" hreflang="x-default" href="https://lab.justpureh2o.cn/visualdp/">
+<link rel="me" href="https://justpureh2o.cn/">
+<link rel="author" href="https://justpureh2o.cn/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JustALab">
+<meta property="og:title" content="DP LAB · 动态规划可视化教室 | JustALab">
+<meta property="og:description" content="JustALab 出品的 DP LAB：用可单步回放的动画讲解背包九讲、LIS/LCS、区间 DP、单调队列优化与斜率优化，共 17 个动态规划可视化演示。">
+<meta property="og:url" content="https://lab.justpureh2o.cn/visualdp/">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DP LAB · 动态规划可视化教室 | JustALab">
+<meta name="twitter:description" content="JustALab 出品的 DP LAB：17 个可单步回放的动态规划可视化演示。">
+<meta name="theme-color" content="#1e1c17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1b16'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-size='27' fill='%23f3efe4'%3EDP%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://lab.justpureh2o.cn/#organization",
+      "name": "JustALab",
+      "alternateName": ["Just A Lab", "JustALab 实验室"],
+      "url": "https://lab.justpureh2o.cn/",
+      "description": "JustALab 是 JustPureH2O 的算法与前端实验站。",
+      "founder": {
+        "@type": "Person",
+        "name": "JustPureH2O",
+        "url": "https://justpureh2o.cn/"
+      },
+      "sameAs": ["https://justpureh2o.cn/"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://lab.justpureh2o.cn/#website",
+      "url": "https://lab.justpureh2o.cn/",
+      "name": "JustALab",
+      "alternateName": "Just A Lab",
+      "inLanguage": "zh-CN",
+      "publisher": {
+        "@id": "https://lab.justpureh2o.cn/#organization"
+      }
+    },
+    {
+      "@type": ["WebPage", "LearningResource"],
+      "@id": "https://lab.justpureh2o.cn/visualdp/#webpage",
+      "url": "https://lab.justpureh2o.cn/visualdp/",
+      "name": "DP LAB · 动态规划可视化教室",
+      "headline": "DP LAB · 动态规划可视化教室 | JustALab",
+      "description": "JustALab 出品的 DP LAB：用可单步回放的动画讲解背包九讲、LIS/LCS、区间 DP、单调队列优化与斜率优化，共 17 个动态规划可视化演示。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://lab.justpureh2o.cn/#website"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "JustPureH2O",
+        "url": "https://justpureh2o.cn/"
+      },
+      "publisher": {
+        "@id": "https://lab.justpureh2o.cn/#organization"
+      },
+      "about": ["动态规划", "背包问题", "算法可视化", "单调队列", "斜率优化"],
+      "keywords": "动态规划, DP, 背包九讲, 0/1背包, 完全背包, 多重背包, LIS, LCS, 区间DP, 单调队列优化, 斜率优化, 凸包优化, 算法可视化, JustALab, JustPureH2O",
+      "teaches": ["0/1 背包", "完全背包", "多重背包", "混合背包", "二维费用背包", "分组背包", "有依赖的背包", "背包求方案数", "背包求具体方案", "最长上升子序列", "最长公共子序列", "数字三角形", "区间 DP", "单调队列优化 DP", "斜率优化 DP"],
+      "learningResourceType": "交互式教程",
+      "educationalLevel": "中级",
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://lab.justpureh2o.cn/visualdp/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "JustPureH2O",
+          "item": "https://justpureh2o.cn/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "JustALab",
+          "item": "https://lab.justpureh2o.cn/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "DP LAB · 动态规划可视化教室",
+          "item": "https://lab.justpureh2o.cn/visualdp/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="./index.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="#/knap01" aria-label="JustALab DP LAB：回到 0/1 背包">
+      <span class="brand-mark">DP</span>
+      <span class="brand-text"><b>动态规划实验室</b><span>JUSTALAB · DP VISUAL LAB</span></span>
+    </a>
+    <p class="rail-note">JustALab 出品 · 九种背包 · 序列 DP · 单调队列 · 凸包优化</p>
+    <nav id="rail-nav" class="rail-nav" aria-label="演示目录"></nav>
+    <div class="rail-foot">
+      <span><kbd>←</kbd><kbd>→</kbd> 单步</span>
+      <span><kbd>空格</kbd> 播放</span>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><span class="crumb-dot"></span><span id="crumb">背包九讲</span></div>
+      <div class="topbar-right"><a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">JustALab</a> · 17 个可视化演示</div>
+    </header>
+    <div id="content"></div>
+    <section class="about" aria-labelledby="about-title">
+      <div class="about-inner">
+        <div class="about-head">
+          <span class="about-kicker">ABOUT · JUSTALAB</span>
+          <h2 id="about-title">JustALab 的动态规划可视化实验</h2>
+        </div>
+        <div class="about-body">
+          <p>DP LAB 把背包九讲、序列 DP 与常见优化技巧做成可单步回放的动画：每一步都能看到状态从哪来、为什么这样转移。</p>
+          <p>覆盖 0/1、完全、多重、混合、二维费用、分组、有依赖、方案数与具体方案九种背包，以及 LIS、LCS、数字三角形、区间 DP、单调队列优化和斜率优化，共 17 个演示。</p>
+          <p>讲解整理自 <a href="https://justpureh2o.cn/" target="_blank" rel="noreferrer">JustPureH2O</a> 的 OI 笔记；JustALab 是算法与前端实验站，主站为 <a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">lab.justpureh2o.cn</a>。</p>
+        </div>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>© 2026 <a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">JustALab</a> · DP LAB · 动态规划可视化教室</span>
+      <span>讲解整理自 <a href="https://justpureh2o.cn/articles/1057" target="_blank" rel="noreferrer">闫氏 DP 学习笔记</a>、<a href="https://justpureh2o.cn/articles/3424" target="_blank" rel="noreferrer">单调队列优化</a>与<a href="https://justpureh2o.cn/articles/852" target="_blank" rel="noreferrer">斜率优化</a>笔记</span>
+    </footer>
+  </main>
+</div>
+<noscript>
+  <section class="noscript">
+    <h1>DP LAB · JustALab 动态规划可视化教室</h1>
+    <p>本页包含 17 个可单步播放的动态规划演示，需要启用 JavaScript 才能交互。你仍然可以阅读下面的目录。</p>
+    <h2>演示目录</h2>
+    <ul>
+      <li>背包九讲：0/1 背包、完全背包、多重背包、混合背包、二维费用背包、分组背包、有依赖的背包、背包求方案数、背包求具体方案</li>
+      <li>线性与序列 DP：LIS、LCS、数字三角形、区间 DP（石子合并）</li>
+      <li>单调数据结构优化：滑动窗口最大值、切蛋糕（单调队列优化 DP）</li>
+      <li>凸包优化：玩具装箱（下凸壳）、特别行动队（上凸壳）</li>
+    </ul>
+    <p>JustALab · JustPureH2O · <a href="https://lab.justpureh2o.cn/">lab.justpureh2o.cn</a></p>
+  </section>
+</noscript>
+<script defer src="./bundle.js"></script>
+</body>
+</html>

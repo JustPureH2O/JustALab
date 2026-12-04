@@ -1,0 +1,25 @@
+{
+  "name": "just-a-lab",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dodotsBundle": "esbuild dodots/core.js --bundle --minify --outfile=dodots/bundle.js",
+    "snookerBundle": "esbuild snooker/main.js --bundle --minify --format=iife --loader:.webp=dataurl --outfile=snooker/bundle.js",
+    "dpBundle": "esbuild visualdp/src/main.js --bundle --minify --format=iife --outfile=visualdp/bundle.js",
+    "galBundle": "esbuild gal.js/src/main.js --bundle --minify --format=iife --target=es2020 --outfile=gal.js/bundle.js",
+    "galStart": "node gal.js/tools/serve.mjs",
+    "galTest": "node --test gal.js/tests/core.test.js",
+    "galE2E": "npm run galBundle && node gal.js/tools/e2e.mjs",
+    "galFile": "node gal.js/tools/probe-file.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "js-base64": "^3.7.8",
+    "tailwindcss": "^4.3.3",
+    "three": "^0.185.1",
+    "esbuild": "^0.28.2"
+  }
+}
