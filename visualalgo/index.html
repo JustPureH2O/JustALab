@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisualAlgo · 算法可视化教室 | JustALab</title>
+<meta name="description" content="JustALab 出品的 VisualAlgo：26 个可单步回放的算法可视化演示，覆盖背包九讲、树形/区间/数位/状压 DP，以及线段树、树状数组、BST、Treap、Splay、红黑树。">
+<meta name="keywords" content="算法可视化, 数据结构可视化, 动态规划, DP, 背包九讲, 0/1背包, 完全背包, 多重背包, 分组背包, 树形DP, 数位DP, 状压DP, 反向DP, LIS, 最长上升子序列, LCS, 最长公共子序列, 区间DP, 单调队列优化, 斜率优化, 线段树, 树状数组, 二叉搜索树, BST, Treap, Splay, 红黑树, RBTree, JustALab, JustPureH2O">
+<meta name="author" content="JustPureH2O">
+<meta name="publisher" content="JustALab">
+<meta name="copyright" content="JustALab">
+<meta name="application-name" content="VisualAlgo">
+<meta name="apple-mobile-web-app-title" content="VisualAlgo">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
+<meta name="googlebot" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://lab.justpureh2o.cn/visualalgo/">
+<link rel="alternate" hreflang="zh-CN" href="https://lab.justpureh2o.cn/visualalgo/">
+<link rel="alternate" hreflang="x-default" href="https://lab.justpureh2o.cn/visualalgo/">
+<link rel="me" href="https://justpureh2o.cn/">
+<link rel="author" href="https://justpureh2o.cn/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JustALab">
+<meta property="og:title" content="VisualAlgo · 算法可视化教室 | JustALab">
+<meta property="og:description" content="JustALab 出品的 VisualAlgo：26 个可单步回放的算法可视化演示，覆盖背包九讲、树形/区间/数位/状压 DP，以及线段树、树状数组、BST、Treap、Splay、红黑树。">
+<meta property="og:url" content="https://lab.justpureh2o.cn/visualalgo/">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="VisualAlgo · 算法可视化教室 | JustALab">
+<meta name="twitter:description" content="JustALab 出品的 VisualAlgo：26 个可单步回放的算法与数据结构可视化演示。">
+<meta name="theme-color" content="#1e1c17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1b16'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-size='25' fill='%23f3efe4'%3EVA%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://lab.justpureh2o.cn/#organization",
+      "name": "JustALab",
+      "alternateName": ["Just A Lab", "JustALab 实验室"],
+      "url": "https://lab.justpureh2o.cn/",
+      "description": "JustALab 是 JustPureH2O 的算法与前端实验站。",
+      "founder": {
+        "@type": "Person",
+        "name": "JustPureH2O",
+        "url": "https://justpureh2o.cn/"
+      },
+      "sameAs": ["https://justpureh2o.cn/"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://lab.justpureh2o.cn/#website",
+      "url": "https://lab.justpureh2o.cn/",
+      "name": "JustALab",
+      "alternateName": "Just A Lab",
+      "inLanguage": "zh-CN",
+      "publisher": {
+        "@id": "https://lab.justpureh2o.cn/#organization"
+      }
+    },
+    {
+      "@type": ["WebPage", "LearningResource"],
+      "@id": "https://lab.justpureh2o.cn/visualalgo/#webpage",
+      "url": "https://lab.justpureh2o.cn/visualalgo/",
+      "name": "VisualAlgo · 算法可视化教室",
+      "headline": "VisualAlgo · 算法可视化教室 | JustALab",
+      "description": "JustALab 出品的 VisualAlgo：26 个可单步回放的算法可视化演示，覆盖背包九讲、树形/区间/数位/状压 DP，以及线段树、树状数组、BST、Treap、Splay、红黑树。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://lab.justpureh2o.cn/#website"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "JustPureH2O",
+        "url": "https://justpureh2o.cn/"
+      },
+      "publisher": {
+        "@id": "https://lab.justpureh2o.cn/#organization"
+      },
+      "about": ["动态规划", "数据结构", "算法可视化", "线段树", "平衡树"],
+      "keywords": "算法可视化, 数据结构可视化, 动态规划, 背包九讲, 数位DP, 状压DP, 反向DP, LIS, LCS, 区间DP, 单调队列优化, 斜率优化, 线段树, 树状数组, BST, Treap, Splay, 红黑树, JustALab, JustPureH2O",
+      "teaches": ["0/1 背包", "完全背包", "多重背包", "混合背包", "二维费用背包", "分组背包", "有依赖的背包", "背包求方案数", "背包求具体方案", "最长上升子序列", "最长公共子序列", "数字三角形", "区间 DP", "数位 DP", "状压 DP", "反向 DP", "单调队列优化 DP", "斜率优化 DP", "线段树", "树状数组", "二叉搜索树", "Treap", "Splay", "红黑树"],
+      "learningResourceType": "交互式教程",
+      "educationalLevel": "中级",
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://lab.justpureh2o.cn/visualalgo/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "JustPureH2O",
+          "item": "https://justpureh2o.cn/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "JustALab",
+          "item": "https://lab.justpureh2o.cn/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "VisualAlgo · 算法可视化教室",
+          "item": "https://lab.justpureh2o.cn/visualalgo/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="./index.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="#/knap01" aria-label="JustALab VisualAlgo：回到 0/1 背包">
+      <span class="brand-mark">VA</span>
+      <span class="brand-text"><b>算法可视化实验室</b><span>JUSTALAB · VISUAL ALGO</span></span>
+    </a>
+    <p class="rail-note">JustALab 出品 · 26 个演示 · DP · 数据结构</p>
+    <nav id="rail-nav" class="rail-nav" aria-label="演示目录"></nav>
+    <div class="rail-foot">
+      <span><kbd>←</kbd><kbd>→</kbd> 单步</span>
+      <span><kbd>空格</kbd> 播放</span>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><span class="crumb-dot"></span><span id="crumb">背包九讲</span></div>
+      <div class="topbar-right"><a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">JustALab</a> · 26 个可视化演示</div>
+    </header>
+    <div id="content"></div>
+    <section class="about" aria-labelledby="about-title">
+      <div class="about-inner">
+        <div class="about-head">
+          <span class="about-kicker">ABOUT · JUSTALAB</span>
+          <h2 id="about-title">JustALab 的算法可视化实验</h2>
+        </div>
+        <div class="about-body">
+          <p>VisualAlgo 把动态规划、数据结构与常见算法做成可单步回放的动画：每一步都能看到状态怎么变、为什么这样转移。</p>
+          <p>覆盖背包九讲、LIS/LCS、区间 DP、数位/状压/反向 DP，以及线段树、树状数组、BST、Treap、Splay、红黑树，共 26 个演示。</p>
+          <p>讲解整理自 <a href="https://justpureh2o.cn/" target="_blank" rel="noreferrer">JustPureH2O</a> 的 OI 笔记；JustALab 是算法与前端实验站，主站为 <a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">lab.justpureh2o.cn</a>。</p>
+        </div>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>© 2026 <a href="https://lab.justpureh2o.cn/" target="_blank" rel="noreferrer">JustALab</a> · VisualAlgo · 算法可视化教室</span>
+      <span>讲解整理自 <a href="https://justpureh2o.cn/articles/1057" target="_blank" rel="noreferrer">闫氏 DP 学习笔记</a>、<a href="https://justpureh2o.cn/articles/3424" target="_blank" rel="noreferrer">单调队列优化</a>与<a href="https://justpureh2o.cn/articles/852" target="_blank" rel="noreferrer">斜率优化</a>笔记</span>
+    </footer>
+  </main>
+</div>
+<noscript>
+  <section class="noscript">
+    <h1>VisualAlgo · JustALab 算法可视化教室</h1>
+    <p>本页包含 26 个可单步播放的算法与数据结构演示，需要启用 JavaScript 才能交互。你仍然可以阅读下面的目录。</p>
+    <h2>演示目录</h2>
+    <ul>
+      <li>背包九讲：0/1 背包、完全背包、多重背包、混合背包、二维费用背包、分组背包、有依赖的背包、背包求方案数、背包求具体方案</li>
+      <li>线性与序列 DP：LIS、LCS、数字三角形、区间 DP（石子合并）</li>
+      <li>DP 进阶：数位 DP、状压 DP（TSP）、反向 DP（DAG 最长路）</li>
+      <li>单调数据结构：滑动窗口最大值、切蛋糕（单调队列优化 DP）</li>
+      <li>凸包优化：玩具装箱（下凸壳）、特别行动队（上凸壳）</li>
+      <li>区间数据结构：线段树、树状数组</li>
+      <li>平衡树：二叉搜索树、Treap、Splay、红黑树</li>
+    </ul>
+    <p>JustALab · JustPureH2O · <a href="https://lab.justpureh2o.cn/">lab.justpureh2o.cn</a></p>
+  </section>
+</noscript>
+<script defer src="./bundle.js"></script>
+</body>
+</html>

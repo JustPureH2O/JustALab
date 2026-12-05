@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="gal.js：在线 Galgame 制作。节点式剧情编辑、可视化界面、可编程演出与加密存档，纯静态、双击即用。">
+<meta name="theme-color" content="#0d1017">
+<title>gal.js · 在线 Galgame 制作</title>
+<link rel="stylesheet" href="index.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🎭</text></svg>">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ── 顶部栏 ───────────────────────────────────────────── -->
+  <header class="topbar">
+    <div class="brand" title="gal.js — 在线 Galgame 制作">
+      <span class="logo">gal<span class="dot">.</span>js</span>
+      <span class="badge" id="project-version">v0.1</span>
+    </div>
+
+    <button class="icon-btn" id="btn-menu" title="工程菜单">☰</button>
+
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <button class="icon-btn tab-add" id="btn-new-chapter" title="新建章节">＋</button>
+
+    <div class="spacer"></div>
+
+    <div class="topbar-actions">
+      <div class="save-state" id="save-state" title="保存状态">已保存</div>
+      <button class="btn ghost" id="btn-open" title="打开工程 (.galz)">打开</button>
+      <button class="btn ghost" id="btn-save" title="保存工程 (.galz)">保存</button>
+      <button class="btn ghost" id="btn-script" title="导出 GALScript 剧本">剧本</button>
+      <button class="btn ghost" id="btn-help" title="文档">?</button>
+      <button class="btn primary" id="btn-play" title="F5 运行 / 调试">▶ 运行</button>
+    </div>
+  </header>
+
+  <!-- ── 主体 ─────────────────────────────────────────────── -->
+  <div class="body">
+
+    <nav class="rail" id="rail">
+      <button data-mode="story" class="active" title="剧情图 (1)"><span>◈</span><em>剧情</em></button>
+      <button data-mode="ui" title="界面布局 (2)"><span>▤</span><em>界面</em></button>
+      <button data-mode="assets" title="素材库 (3)"><span>▦</span><em>素材</em></button>
+      <button data-mode="vars" title="变量 (4)"><span>𝑥</span><em>变量</em></button>
+      <button data-mode="settings" title="工程设置 (5)"><span>⚙</span><em>设置</em></button>
+    </nav>
+
+    <main class="main" id="main">
+
+      <!-- 剧情图 -->
+      <section class="pane" data-pane="story">
+        <div class="story-body">
+        <aside class="palette" id="node-palette" aria-label="节点库"></aside>
+        <div class="graph-wrap" id="graph-wrap">
+          <svg class="graph" id="graph" tabindex="0"></svg>
+          <div class="canvas-toolbar">
+            <button class="mini-btn" data-act="zoom-out" title="缩小">−</button>
+            <button class="mini-btn" data-act="zoom-reset" title="适应画布">适应</button>
+            <button class="mini-btn" data-act="zoom-in" title="放大">＋</button>
+          </div>
+          <div class="canvas-hint" id="canvas-hint">
+            <kbd>右键</kbd> 新建节点 · <kbd>空格拖拽</kbd>/<kbd>中键</kbd> 平移 · <kbd>滚轮</kbd> 缩放 · <kbd>Del</kbd> 删除
+          </div>
+          <div class="minimap" id="minimap">
+            <svg id="minimap-svg"></svg>
+            <div class="minimap-label">缩略图</div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- 界面布局 -->
+      <section class="pane" data-pane="ui" hidden>
+        <div class="ui-editor" id="ui-editor">
+          <div class="ui-toolbar" id="ui-toolbar">
+            <select id="layout-select" class="input"></select>
+            <button class="btn ghost sm" id="btn-layout-new">新建布局</button>
+            <button class="btn ghost sm" id="btn-layout-tpl">模板库</button>
+            <span class="sep"></span>
+            <button class="btn ghost sm" id="btn-add-comp">＋ 组件</button>
+            <button class="btn ghost sm" id="btn-add-layer">＋ 图层</button>
+            <span class="sep"></span>
+            <label class="chk"><input type="checkbox" id="chk-snap" checked> 吸附网格</label>
+            <label class="chk"><input type="checkbox" id="chk-guides" checked> 参考线</label>
+            <span class="spacer"></span>
+            <span class="zoom-label" id="ui-zoom-label">100%</span>
+          </div>
+          <div class="ui-stage-wrap" id="ui-stage-wrap">
+            <div class="ui-stage" id="ui-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 素材 -->
+      <section class="pane" data-pane="assets" hidden>
+        <div class="pane-pad" id="assets-pane"></div>
+      </section>
+
+      <!-- 变量 -->
+      <section class="pane" data-pane="vars" hidden>
+        <div class="pane-pad" id="vars-pane"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="pane" data-pane="settings" hidden>
+        <div class="pane-pad" id="settings-pane"></div>
+      </section>
+
+    </main>
+
+    <aside class="inspector" id="inspector" aria-label="属性"></aside>
+  </div>
+
+  <!-- ── 状态栏 ───────────────────────────────────────────── -->
+  <footer class="statusbar">
+    <span id="status-hint">就绪</span>
+    <span class="spacer"></span>
+    <span id="status-nodes">0 节点</span>
+    <span id="status-selection"></span>
+    <span id="status-zoom">100%</span>
+  </footer>
+</div>
+
+<!-- ── 运行 / 调试 覆盖层 ─────────────────────────────────── -->
+<div class="play-overlay" id="play-overlay" hidden>
+  <div class="play-main">
+    <div class="play-stage-wrap">
+      <div class="play-stage" id="play-stage"></div>
+      <div class="play-loading" id="play-loading">正在启动…</div>
+    </div>
+    <aside class="debug-panel" id="debug-panel">
+      <header>调试 · 变量</header>
+      <div class="debug-vars" id="debug-vars"></div>
+      <header>调试 · 调用栈</header>
+      <div class="debug-trace" id="debug-trace"></div>
+      <header>调试 · 日志</header>
+      <div class="debug-log" id="debug-log"></div>
+    </aside>
+  </div>
+  <div class="play-bar">
+    <span class="play-title" id="play-title">预览</span>
+    <button class="btn ghost sm" id="btn-play-restart">⟲ 重来</button>
+    <button class="btn ghost sm" id="btn-play-save">存档</button>
+    <button class="btn ghost sm" id="btn-play-load">读档</button>
+    <label class="chk"><input type="checkbox" id="chk-play-debug" checked> 调试面板</label>
+    <span class="spacer"></span>
+    <button class="btn ghost sm" id="btn-play-close">✕ 退出 (Esc)</button>
+  </div>
+</div>
+
+<!-- ── 通用对话框 ─────────────────────────────────────────── -->
+<div class="modal-root" id="modal-root" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <header class="modal-head">
+      <h2 id="modal-title">标题</h2>
+      <button class="icon-btn" data-close="1" title="关闭">✕</button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+    <footer class="modal-foot" id="modal-foot"></footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- 单文件 bundle（esbuild 构建）：不需要模块加载器，file:// 直接打开也能跑 -->
+<script defer src="./bundle.js"></script>
+</body>
+</html>
