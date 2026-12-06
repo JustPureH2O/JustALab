@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>溢彩画 Chroma Fill · JustALab</title>
+    <meta name="description" content="溢彩画：选择一种颜色，点击色块，让整片连通区域随之染色。在步数限制内把画布染成目标色。内置 A* 求解器、提示与自动演示，免费网页小游戏，无需注册。">
+    <meta name="keywords" content="溢彩画,鸣潮,染色游戏,flood fill,网页小游戏,求解器,A*,Chroma Fill,JustALab">
+    <meta name="theme-color" content="#f3efe4">
+    <meta name="color-scheme" content="light">
+    <link rel="canonical" href="https://lab.justpureh2o.cn/chroma-fill/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JustALab">
+    <meta property="og:title" content="溢彩画 Chroma Fill · JustALab">
+    <meta property="og:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、提示与自动演示。">
+    <meta property="og:url" content="https://lab.justpureh2o.cn/chroma-fill/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="溢彩画 Chroma Fill · JustALab">
+    <meta name="twitter:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、提示与自动演示。">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css">
+    <script defer src="solver.js"></script>
+    <script defer src="levels.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="top wrap">
+    <a class="brand" href="../">JustALab<span>.</span></a>
+    <nav class="topnav" aria-label="导航">
+        <a href="../">实验</a>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <button id="sound" class="sound-btn" type="button" aria-pressed="true" title="切换音效">音效 开</button>
+    </nav>
+</header>
+
+<main id="main" class="wrap">
+    <section class="head">
+        <div class="head-main">
+            <p class="kicker">WORLD PUZZLE <span>/</span> CHROMA FILL</p>
+            <h1>溢彩画<span class="dot">。</span></h1>
+            <p class="lede">择色，落笔。让色彩像潮水一样漫过相连的色块，<br class="wide-only">在步数耗尽之前，把整片画布染成同一种颜色。</p>
+        </div>
+        <div class="head-meta" aria-hidden="true">
+            <div class="solver-stamp">
+                <span>SOLVER</span>
+                <strong>A*</strong>
+                <small>连通块 · 最短步</small>
+            </div>
+            <div class="ink-bars">
+                <i style="--c:#e7b45b"></i>
+                <i style="--c:#d96752"></i>
+                <i style="--c:#319d93"></i>
+                <i style="--c:#5a7fce"></i>
+                <i style="--c:#a279cf"></i>
+            </div>
+        </div>
+    </section>
+
+    <section class="game" aria-label="游戏">
+        <div class="stage-card">
+            <header class="stage-head">
+                <div class="stage-title">
+                    <span class="stage-num" id="level-index">01</span>
+                    <div>
+                        <div class="stage-name-row">
+                            <h2 id="level-name">初潮</h2>
+                            <span class="tier" id="level-tier">入门</span>
+                        </div>
+                        <p><span id="level-size">5 × 5 · 目标 鎏金</span><span class="stage-step" id="stage-moves">0 / 5 步</span></p>
+                    </div>
+                </div>
+                <div class="stage-nav">
+                    <button id="prev" class="icon-btn" type="button" aria-label="上一关" title="上一关">←</button>
+                    <button id="next" class="icon-btn" type="button" aria-label="下一关" title="下一关">→</button>
+                </div>
+            </header>
+
+            <div class="board-shell" id="board-shell">
+                <div class="board-deco board-deco--tl" aria-hidden="true"></div>
+                <div class="board-deco board-deco--br" aria-hidden="true"></div>
+                <div id="board" class="board" role="group" aria-label="溢彩画棋盘"></div>
+                <div id="overlay" class="overlay" hidden>
+                    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
+                        <p class="over-kicker" id="over-kicker">CLEARED</p>
+                        <h2 id="over-title">画布归一</h2>
+                        <p class="over-copy" id="over-copy"></p>
+                        <div class="over-actions" id="over-actions"></div>
+                    </div>
+                    <div class="sparks" id="sparks" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            <footer class="stage-foot">
+                <p class="level-note" id="level-note">三两步，把潮湿的色块拢作一片。</p>
+                <div class="legend" aria-label="图例">
+                    <span><i class="legend-dot legend-dot--target" id="legend-target"></i>目标色</span>
+                    <span><i class="legend-dot legend-dot--wall"></i>障碍块</span>
+                    <span class="legend-tip">选色后点方块</span>
+                </div>
+            </footer>
+        </div>
+
+        <aside class="side">
+            <section class="objective" aria-label="目标与步数">
+                <div class="objective-target">
+                    <span class="target-orb" id="target-orb" aria-hidden="true"></span>
+                    <div>
+                        <span class="eyebrow">TARGET / 目标色</span>
+                        <strong id="target-name">鎏金</strong>
+                        <small>把所有色块都变成它</small>
+                    </div>
+                </div>
+                <div class="move-counter">
+                    <div class="move-numbers">
+                        <span>已用步数</span>
+                        <strong><b id="moves-used">0</b><em>/</em><span id="moves-limit">5</span></strong>
+                    </div>
+                    <div class="move-bar" aria-hidden="true"><i id="moves-bar"></i></div>
+                    <div class="move-sub">
+                        <span id="moves-left">还剩 5 步</span>
+                        <span id="best-chip">最佳 --</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="palette-card" aria-labelledby="palette-title">
+                <div class="section-head">
+                    <h2 id="palette-title">选择颜色</h2>
+                    <span class="section-meta">数字键 1–5</span>
+                </div>
+                <div id="palette" class="palette" role="group" aria-label="颜色调色盘"></div>
+                <p class="selected-line">当前蘸取：<strong id="selected-name">鎏金</strong><span id="selected-status"></span></p>
+            </section>
+
+            <div class="controls">
+                <button id="undo" class="btn" type="button">撤销 <kbd>U</kbd></button>
+                <button id="reset" class="btn" type="button">重来 <kbd>R</kbd></button>
+                <button id="hint" class="btn btn--accent" type="button">提示 <kbd>H</kbd></button>
+            </div>
+
+            <section class="solver-card" aria-labelledby="solver-title">
+                <div class="section-head">
+                    <h2 id="solver-title">求解器</h2>
+                    <span class="status-pill" id="solver-state" aria-live="polite">就绪</span>
+                </div>
+                <p class="solver-note" id="solver-note">A* 会从当前局面搜索一条最短染色序列。</p>
+                <div class="solution" id="solution" hidden></div>
+                <div class="solver-actions">
+                    <button id="solve" class="btn btn--ink" type="button">计算最优解 <kbd>S</kbd></button>
+                    <button id="demo" class="btn btn--ghost" type="button" disabled>演示</button>
+                </div>
+                <details class="algo">
+                    <summary>它怎么算？</summary>
+                    <p>A* + 连通块合并。下界取每个独立游戏区域内“还不是目标色”的颜色数；一步最多消去一种颜色，所以这个下界是可采纳的。</p>
+                </details>
+            </section>
+
+            <section class="rules" aria-labelledby="rules-title">
+                <h2 id="rules-title">怎么玩</h2>
+                <ol>
+                    <li>先从调色盘选一种颜色。</li>
+                    <li>点击任意色块：它所在的整块同色连通区域会一起变色。</li>
+                    <li>障碍块不能染色，也会阻断连通。</li>
+                    <li>在步数上限内让所有色块都变成目标色。</li>
+                </ol>
+                <p class="mini-tip">悬停色块可以预览整块连通区域。卡住时，让右侧的求解器帮你算一步。</p>
+            </section>
+        </aside>
+    </section>
+
+    <section class="levels-section" aria-labelledby="levels-title">
+        <div class="levels-head">
+            <div>
+                <p class="kicker">SELECT A CANVAS</p>
+                <h2 id="levels-title">画布</h2>
+            </div>
+            <button id="random" class="btn btn--ghost" type="button">随机残局 <span aria-hidden="true">✦</span></button>
+        </div>
+        <div id="levels" class="levels" role="group" aria-label="选择关卡"></div>
+    </section>
+</main>
+
+<footer class="foot wrap">
+    <span>© 2026 JustALab</span>
+    <span>灵感来自《鸣潮》溢彩画 <em>/</em> 独立网页实现</span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

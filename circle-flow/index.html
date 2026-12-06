@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>圆盘连线 Circle Flow · JustALab</title>
+    <meta name="description" content="圆盘连线：连接同色方块，铺满整个圆盘，线条不能交叉。一款锻炼空间推理的免费网页小游戏，无需注册。">
+    <meta name="theme-color" content="#f3efe4">
+    <meta name="color-scheme" content="light">
+    <link rel="canonical" href="https://lab.justpureh2o.cn/circle-flow/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css">
+    <script defer src="engine.js"></script>
+    <script defer src="main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="top wrap">
+    <a class="brand" href="../">JustALab<span>.</span></a>
+    <nav class="topnav" aria-label="导航">
+        <a href="../">实验</a>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+</header>
+
+<main id="main" class="wrap">
+    <section class="head">
+        <div class="head-main">
+            <p class="kicker">LOGIC PUZZLE <span>/</span> CIRCLE FLOW</p>
+            <h1>圆盘连线<span class="dot">。</span></h1>
+            <p class="lede">连接同色方块，铺满整个圆盘。线不能交叉，也不能重叠。</p>
+        </div>
+        <div class="head-meta" aria-hidden="true">
+            <span class="chip">FLOW FREE</span>
+            <span class="chip">无时间限制</span>
+        </div>
+    </section>
+
+    <section class="game" aria-label="游戏">
+        <div class="board-card">
+            <div class="board-top">
+                <span id="level-label">第 1 盘 · 标准</span>
+                <span id="stat-best">最佳 --:--</span>
+            </div>
+            <div class="board-holder">
+                <canvas id="board" aria-label="圆盘连线棋盘：拖动连接同色方块"></canvas>
+                <div id="win" class="win" hidden>
+                    <div class="win-card">
+                        <p class="win-kicker">CLEARED</p>
+                        <h2>圆盘已填满</h2>
+                        <p class="win-time" id="win-time">00:00</p>
+                        <p class="win-note" id="win-note">6 条线 · 标准</p>
+                        <div class="win-actions">
+                            <button id="next" class="primary">下一关</button>
+                            <button id="again">再玩一次</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="board-foot">
+                <span id="hint-label">拖动连接同色方块 · 右键擦线</span>
+            </div>
+        </div>
+
+        <aside class="side">
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-k">用时</span>
+                    <strong id="stat-time">00:00</strong>
+                </div>
+                <div class="stat">
+                    <span class="stat-k">已连通</span>
+                    <strong id="stat-pairs">0 / 6</strong>
+                </div>
+                <div class="stat">
+                    <span class="stat-k">空格</span>
+                    <strong id="stat-empty">0</strong>
+                </div>
+            </div>
+
+            <div class="difficulty" role="group" aria-label="难度">
+                <button type="button" data-diff="easy">轻松</button>
+                <button type="button" data-diff="normal" class="on" aria-pressed="true">标准</button>
+                <button type="button" data-diff="hard">困难</button>
+                <button type="button" data-diff="expert">专家</button>
+            </div>
+
+            <div class="actions">
+                <button id="new" class="primary">新一局 <kbd>N</kbd></button>
+                <button id="reset">重来 <kbd>R</kbd></button>
+                <button id="undo">撤销 <kbd>Z</kbd></button>
+                <button id="solve">自动求解</button>
+            </div>
+
+            <section class="rules">
+                <h2>怎么玩</h2>
+                <ol>
+                    <li>从同色方块按住拖动，把两个方块连起来。</li>
+                    <li>线只能走格子，不能交叉、不能重叠。</li>
+                    <li>所有格子都被线铺满才算通关。</li>
+                    <li>右键点一条线可以擦掉重画。</li>
+                </ol>
+            </section>
+
+            <p class="tip">拖动经过自己线的中段可以回退；经过已连好的线会把它拉断。</p>
+        </aside>
+    </section>
+</main>
+
+<footer class="foot wrap">
+    <span>© 2026 JustALab</span>
+    <span>CIRCLE FLOW <em>/</em> 本地生成关卡</span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

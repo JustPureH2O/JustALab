@@ -1,0 +1,42 @@
+// gal.js script — 第一章 · 四月的相遇
+// 由 gal.js 生成 · 2026/12/4 20:48:47
+
+@script "第一章 · 四月的相遇"
+@kind chapter
+@color #6d8dff
+
+bg "教室_黄昏.png" fade 1.2
+旁白 "四月，樱花落得比往年都慢。放学后的教室里，只剩下我和她。"
+show center "雪乃_立绘.png"
+雪乃 "……你还没走？"
+choice "要怎么回答她？"
+  - 「在等你啊。」
+    set affection += 2
+    show center "雪乃_立绘.png"
+    雪乃 "……笨蛋。"
+    loop 3
+      // counter: tryCount
+      雪乃 "……再等我一下，好吗？"
+    set courage += 1
+    @goto L1
+  - 「……只是忘了时间。」
+    @goto L2
+  - 「因为教室比较安静。」 if courage >= 1
+    @goto L2
+
+@label L1
+if affection >= 4
+  bg "庭院_樱花.png" fade 0.4
+  show center "雪乃_立绘.png"
+  雪乃 "那……明天也一起回去吧。"
+  end good "春天还没有结束"
+else
+  show left "芽衣_立绘.png"
+  旁白 "我们并肩走出校门，谁也没有再说话。"
+  end "平静的归途"
+
+@label L2
+set affection -= 1
+bg "庭院_樱花.png" fade 0.8
+雪乃 "这样啊。那我先走了。"
+@goto L1

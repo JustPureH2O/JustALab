@@ -15,8 +15,8 @@
   <!-- ── 顶部栏 ───────────────────────────────────────────── -->
   <header class="topbar">
     <div class="brand" title="gal.js — 在线 Galgame 制作">
-      <span class="logo">gal<span class="dot">.</span>js</span>
-      <span class="badge" id="project-version">v0.1</span>
+      <span class="logo">GAL<span class="dot">.</span>JS</span>
+      <span class="badge" id="project-version">v1.0</span>
     </div>
 
     <button class="icon-btn" id="btn-menu" title="工程菜单">☰</button>
@@ -43,8 +43,9 @@
       <button data-mode="story" class="active" title="剧情图 (1)"><span>◈</span><em>剧情</em></button>
       <button data-mode="ui" title="界面布局 (2)"><span>▤</span><em>界面</em></button>
       <button data-mode="assets" title="素材库 (3)"><span>▦</span><em>素材</em></button>
-      <button data-mode="vars" title="变量 (4)"><span>𝑥</span><em>变量</em></button>
-      <button data-mode="settings" title="工程设置 (5)"><span>⚙</span><em>设置</em></button>
+      <button data-mode="chars" title="人物设定 (4)"><span>☺</span><em>人物</em></button>
+      <button data-mode="vars" title="变量 (5)"><span>𝑥</span><em>变量</em></button>
+      <button data-mode="settings" title="工程设置 (6)"><span>⚙</span><em>设置</em></button>
     </nav>
 
     <main class="main" id="main">
@@ -55,10 +56,23 @@
         <aside class="palette" id="node-palette" aria-label="节点库"></aside>
         <div class="graph-wrap" id="graph-wrap">
           <svg class="graph" id="graph" tabindex="0"></svg>
+          <div class="graph-filter" id="graph-filter">
+            <span class="gf-label">人物</span>
+            <select class="select sm" id="char-filter" title="只看某个人的对话"></select>
+            <button class="mini-btn" id="char-prev" title="上一个对话节点">‹</button>
+            <span class="gf-count" id="char-count">—</span>
+            <button class="mini-btn" id="char-next" title="下一个对话节点">›</button>
+            <span class="gf-sep"></span>
+            <button class="btn ghost sm gf-iso" id="iso-btn" title="高亮所有从开始节点走不到的节点">⚠ 孤立 0</button>
+            <button class="mini-btn" id="iso-prev" title="上一个孤立节点">‹</button>
+            <span class="gf-count" id="iso-count">—</span>
+            <button class="mini-btn" id="iso-next" title="下一个孤立节点">›</button>
+          </div>
           <div class="canvas-toolbar">
             <button class="mini-btn" data-act="zoom-out" title="缩小">−</button>
             <button class="mini-btn" data-act="zoom-reset" title="适应画布">适应</button>
             <button class="mini-btn" data-act="zoom-in" title="放大">＋</button>
+            <button class="mini-btn" data-act="tidy" title="自动整理排版 (Shift+L)">整理</button>
           </div>
           <div class="canvas-hint" id="canvas-hint">
             <kbd>右键</kbd> 新建节点 · <kbd>空格拖拽</kbd>/<kbd>中键</kbd> 平移 · <kbd>滚轮</kbd> 缩放 · <kbd>Del</kbd> 删除
@@ -96,6 +110,11 @@
       <!-- 素材 -->
       <section class="pane" data-pane="assets" hidden>
         <div class="pane-pad" id="assets-pane"></div>
+      </section>
+
+      <!-- 人物 -->
+      <section class="pane" data-pane="chars" hidden>
+        <div class="pane-pad" id="chars-pane"></div>
       </section>
 
       <!-- 变量 -->
@@ -144,6 +163,8 @@
     <button class="btn ghost sm" id="btn-play-restart">⟲ 重来</button>
     <button class="btn ghost sm" id="btn-play-save">存档</button>
     <button class="btn ghost sm" id="btn-play-load">读档</button>
+    <button class="btn ghost sm" id="btn-play-backlog">回看</button>
+    <button class="btn ghost sm" id="btn-play-title">标题</button>
     <label class="chk"><input type="checkbox" id="chk-play-debug" checked> 调试面板</label>
     <span class="spacer"></span>
     <button class="btn ghost sm" id="btn-play-close">✕ 退出 (Esc)</button>
