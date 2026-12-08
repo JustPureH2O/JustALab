@@ -81,6 +81,21 @@ check('a move can introduce a target colour that is absent', () => {
     assert.equal(result.moves[0].color, 0);
 });
 
+check('non-gold target colours work end to end', () => {
+    const level = parseLevel({
+        rows: [
+            '011',
+            '111'
+        ],
+        target: 2,
+        maxMoves: 2
+    });
+    const result = solve(level, { maxMoves: 2 });
+    assert.equal(result.status, 'solved');
+    const finalCells = replay(level, result.moves);
+    assert.equal(isSolved(finalCells, 2), true);
+});
+
 check('lower bound adds independent play areas', () => {
     const level = parseLevel({
         rows: [

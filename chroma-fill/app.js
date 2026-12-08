@@ -8,7 +8,9 @@
     const PALETTE = window.CHROMA_PALETTE || [];
     const CURATED = window.CHROMA_LEVELS || [];
     const STORAGE_KEY = 'chromaFill.v1';
+    const CUSTOM_KEY = 'chromaFill.custom.v1';
     const MAX_RANDOM_ATTEMPTS = 18;
+    const EDITOR_SIZES = [5, 6, 7];
 
     if (!Solver || !PALETTE.length || !CURATED.length) {
         console.error('Chroma Fill: missing solver or level data.');
@@ -58,7 +60,22 @@
         demo: document.getElementById('demo'),
 
         levels: document.getElementById('levels'),
+        custom: document.getElementById('custom'),
         random: document.getElementById('random'),
+
+        editor: document.getElementById('editor'),
+        editorBoard: document.getElementById('editor-board'),
+        editorClose: document.getElementById('editor-close'),
+        editorSize: document.getElementById('editor-size'),
+        editorTools: document.getElementById('editor-tools'),
+        editorTargets: document.getElementById('editor-targets'),
+        editorStats: document.getElementById('editor-stats'),
+        editorStatus: document.getElementById('editor-status'),
+        editorClear: document.getElementById('editor-clear'),
+        editorRandom: document.getElementById('editor-random'),
+        editorCancel: document.getElementById('editor-cancel'),
+        editorStart: document.getElementById('editor-start'),
+
         sound: document.getElementById('sound'),
         toast: document.getElementById('toast')
     };
@@ -86,7 +103,20 @@
         cellEls: [],
         progress: { best: {}, muted: false },
         generating: false,
-        toastTimer: 0
+        toastTimer: 0,
+        editor: {
+            open: false,
+            w: 7,
+            h: 7,
+            cells: null,
+            target: 0,
+            tool: { kind: 'color', color: 1 },
+            painting: false,
+            lastIndex: -1,
+            busy: false,
+            run: 0,
+            cellEls: []
+        }
     };
 
     const audio = {
@@ -145,6 +175,19 @@
         state.toastTimer = setTimeout(function () {
             dom.toast.classList.remove('is-show');
         }, 2600);
+    }
+
+    function scrollToGame() {
+        const game = document.querySelector('.game');
+        if (!game) return;
+        const top = game.getBoundingClientRect().top + window.scrollY - 18;
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    function focusStageTitle() {
+        dom.levelName.setAttribute('tabindex', '-1');
+        dom.levelName.focus({ preventScroll: true });
     }
 
     /* ---------------------------------------------------------------------
@@ -244,13 +287,19 @@
 
     function loadLevel(index) {
         if (index < 0 || index >= state.levels.length) return;
+        applyLevel(state.levels[index], index);
+    }
 
+    function loadCustomLevel(def) {
+        applyLevel(def, -1);
+    }
+
+    function applyLevel(def, index) {
         state.demoRun++;
         state.demo = false;
         state.busy = false;
         state.solving = false;
 
-        const def = state.levels[index];
         let parsed;
         try {
             parsed = Solver.parseLevel({
@@ -301,19 +350,23 @@
         if (state.solving) return;
         state.demoRun++;
         state.demo = false;
-        loadLevel(state.index);
+        if (state.level && state.level.def.custom) {
+            applyLevel(state.level.def, -1);
+        } else {
+            loadLevel(state.index);
+        }
         if (showToast) toast('画布已重置。');
     }
 
     function nextLevel() {
         if (!state.levels.length) return;
-        const next = (state.index + 1) % state.levels.length;
+        const next = state.index < 0 ? 0 : (state.index + 1) % state.levels.length;
         loadLevel(next);
     }
 
     function prevLevel() {
-        if (!state.levels.length) return;
-        const prev = (state.index - 1 + state.levels.length) % state.levels.length;
+        if (!state.levels.length || state.index <= 0) return;
+        const prev = (state.index - 1) % state.levels.length;
         loadLevel(prev);
     }
 
@@ -560,12 +613,13 @@
 
     function renderLevelMeta() {
         const def = state.level.def;
-        dom.levelIndex.textContent = def.random ? 'R' : pad(state.index + 1);
+        dom.levelIndex.textContent = def.custom ? 'C' : (def.random ? 'R' : pad(state.index + 1));
         dom.levelName.textContent = def.name;
         dom.levelTier.textContent = def.tier || '练习';
         dom.levelSize.textContent = state.level.w + ' × ' + state.level.h + ' · 目标 ' + colorName(state.target);
         dom.levelNote.textContent = def.note || '';
         dom.movesLimit.textContent = String(state.maxMoves);
+        dom.custom.classList.toggle('is-active', !!def.custom);
 
         const target = colorInfo(state.target);
         dom.targetOrb.style.setProperty('--c', target.hex);
@@ -576,6 +630,8 @@
 
         dom.prev.disabled = state.index <= 0;
         dom.next.disabled = state.index >= state.levels.length - 1;
+        dom.next.title = def.custom ? '回到第一关' : '下一关';
+        dom.next.setAttribute('aria-label', dom.next.title);
     }
 
     function updateStats() {
@@ -586,9 +642,12 @@
         dom.movesLeft.textContent = remaining > 0 ? '还剩 ' + remaining + ' 步' : '步数已用尽';
         dom.movesBar.style.width = Math.min(100, (state.moves / state.maxMoves) * 100) + '%';
 
-        const best = state.level && !state.level.def.random ? state.progress.best[state.level.def.id] : null;
-        if (state.level && state.level.def.random) {
+        const def = state.level ? state.level.def : null;
+        const best = def && !def.random ? state.progress.best[def.id] : null;
+        if (def && def.random) {
             dom.bestChip.textContent = '即时生成';
+        } else if (def && def.custom) {
+            dom.bestChip.textContent = best ? '最佳 ' + best + ' 步' : '自定义残局';
         } else {
             dom.bestChip.textContent = best ? '最佳 ' + best + ' 步' : '最佳 --';
         }
@@ -1072,14 +1131,16 @@
         const copy = copyParts.join(' · ')
             + (tags.length ? ' <span class="over-tags">' + tags.join(' · ') + '</span>' : '');
 
-        const isLast = state.index >= state.levels.length - 1;
+        const isCustom = !!def.custom;
+        const isLast = !isCustom && state.index >= state.levels.length - 1;
         const actions = [
             {
-                label: isLast ? '回到起点' : '下一关',
+                label: isCustom ? '回到第一关' : (isLast ? '回到起点' : '下一关'),
                 className: 'btn btn--ink',
                 onClick: function () {
                     hideOverlay();
-                    loadLevel(isLast ? 0 : state.index + 1);
+                    loadLevel(isCustom || isLast ? 0 : state.index + 1);
+                    focusStageTitle();
                 }
             },
             {
@@ -1088,6 +1149,7 @@
                 onClick: function () {
                     hideOverlay();
                     restartLevel(false);
+                    focusStageTitle();
                 }
             }
         ];
@@ -1127,6 +1189,7 @@
                         onClick: function () {
                             hideOverlay();
                             undoMove(true);
+                            focusStageTitle();
                         }
                     },
                     {
@@ -1135,6 +1198,7 @@
                         onClick: function () {
                             hideOverlay();
                             restartLevel(false);
+                            focusStageTitle();
                         }
                     }
                 ],
@@ -1160,6 +1224,7 @@
         dom.next.disabled = state.index >= state.levels.length - 1 || state.solving;
         dom.board.classList.toggle('is-locked', !playable);
         dom.random.disabled = state.solving;
+        dom.custom.disabled = state.solving || state.status !== 'playing';
 
         if (state.demo) {
             dom.demo.disabled = false;
@@ -1304,6 +1369,8 @@
                 state.levels = state.levels.filter(function (level) { return !level.random; });
                 state.levels.push(def);
                 loadLevel(state.levels.length - 1);
+                scrollToGame();
+                focusStageTitle();
                 toast('随机残局：最优 ' + result.moves.length + ' 步，已验证可解。');
                 return;
             }
@@ -1320,6 +1387,587 @@
         if (state.demo) stopDemo();
         toast('正在寻找一幅可解的残局…');
         setTimeout(generateRandomLevel, 60);
+    }
+
+    /* ---------------------------------------------------------------------
+     * Custom puzzle editor
+     * ------------------------------------------------------------------- */
+
+    function editorCounts() {
+        const counts = new Array(PALETTE.length).fill(0);
+        let walls = 0;
+        let playable = 0;
+        for (let i = 0; i < state.editor.cells.length; i++) {
+            const value = state.editor.cells[i];
+            if (value === Solver.OBSTACLE) walls++;
+            else {
+                playable++;
+                if (counts[value] !== undefined) counts[value]++;
+            }
+        }
+        const used = counts.reduce(function (total, count) {
+            return total + (count > 0 ? 1 : 0);
+        }, 0);
+        return { counts: counts, walls: walls, playable: playable, used: used };
+    }
+
+    function setEditorStatus(message, kind) {
+        dom.editorStatus.textContent = message;
+        dom.editorStatus.className = 'editor-status' + (kind ? ' is-' + kind : '');
+    }
+
+    function updateEditorStats() {
+        const stats = editorCounts();
+        const targetCount = stats.counts[state.editor.target] || 0;
+        dom.editorStats.textContent = state.editor.w + '×' + state.editor.h
+            + ' · ' + stats.playable + ' 格可染 · ' + stats.used + ' 种颜色'
+            + ' · ' + targetCount + ' 格目标 · ' + stats.walls + ' 障碍';
+    }
+
+    function styleEditorCell(element, index) {
+        const value = state.editor.cells[index];
+        const pos = {
+            row: Math.floor(index / state.editor.w) + 1,
+            col: (index % state.editor.w) + 1
+        };
+
+        if (value === Solver.OBSTACLE) {
+            element.className = 'cell edit-cell cell--wall';
+            element.removeAttribute('data-c');
+            element.style.removeProperty('--c');
+            element.style.removeProperty('--pat');
+            element.setAttribute('aria-label', '第 ' + pos.row + ' 行第 ' + pos.col + ' 列，障碍块');
+            element.title = '障碍块 · (' + pos.row + ', ' + pos.col + ')';
+            return;
+        }
+
+        const info = colorInfo(value);
+        element.className = 'cell edit-cell';
+        element.dataset.c = String(value);
+        element.style.setProperty('--c', info.hex);
+        element.style.setProperty('--pat', info.pattern);
+        element.setAttribute(
+            'aria-label',
+            '第 ' + pos.row + ' 行第 ' + pos.col + ' 列，' + info.name + (value === state.editor.target ? '，目标色' : '')
+        );
+        element.title = info.name + ' · (' + pos.row + ', ' + pos.col + ')';
+    }
+
+    function buildEditorBoard() {
+        const ed = state.editor;
+        dom.editorBoard.innerHTML = '';
+        dom.editorBoard.style.setProperty('--w', ed.w);
+        dom.editorBoard.setAttribute('aria-label', ed.w + ' 乘 ' + ed.h + ' 自定义棋盘绘制区');
+        ed.cellEls = new Array(ed.w * ed.h);
+
+        for (let i = 0; i < ed.cells.length; i++) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'cell edit-cell';
+            button.dataset.ei = String(i);
+            styleEditorCell(button, i);
+            button.addEventListener('click', function (event) {
+                if (event.detail === 0) {
+                    ed.strokeDirty = false;
+                    paintEditorCell(i);
+                }
+            });
+            dom.editorBoard.appendChild(button);
+            ed.cellEls[i] = button;
+        }
+    }
+
+    function paintEditorCell(index) {
+        const ed = state.editor;
+        if (!ed.open || ed.busy) return;
+        const value = ed.tool.kind === 'wall' ? Solver.OBSTACLE : ed.tool.color;
+        if (ed.cells[index] === value) return;
+        ed.cells[index] = value;
+        styleEditorCell(ed.cellEls[index], index);
+        if (!ed.strokeDirty) {
+            ed.strokeDirty = true;
+            setEditorStatus('改动已更新，开始前会重新验算。', '');
+        }
+        updateEditorStats();
+    }
+
+    function editorCellFromPoint(x, y) {
+        const element = document.elementFromPoint(x, y);
+        if (!element) return null;
+        const cell = element.closest('.edit-cell');
+        if (!cell || !dom.editorBoard.contains(cell)) return null;
+        return cell;
+    }
+
+    function startEditorStroke(event) {
+        if (state.editor.busy) return;
+        if (event.button !== undefined && event.button !== 0) return;
+        const cell = event.target.closest('.edit-cell');
+        if (!cell) return;
+        event.preventDefault();
+        state.editor.painting = true;
+        state.editor.lastIndex = -1;
+        state.editor.strokeDirty = false;
+        paintEditorCell(Number(cell.dataset.ei));
+        try {
+            dom.editorBoard.setPointerCapture(event.pointerId);
+        } catch (error) {
+            /* Pointer capture is not critical. */
+        }
+    }
+
+    function moveEditorStroke(event) {
+        const ed = state.editor;
+        if (!ed.painting) return;
+        if (event.buttons === 0) {
+            ed.painting = false;
+            return;
+        }
+        const cell = editorCellFromPoint(event.clientX, event.clientY);
+        if (!cell) return;
+        const index = Number(cell.dataset.ei);
+        if (index === ed.lastIndex) return;
+        ed.lastIndex = index;
+        paintEditorCell(index);
+    }
+
+    function endEditorStroke() {
+        state.editor.painting = false;
+        state.editor.lastIndex = -1;
+    }
+
+    function buildEditorTools() {
+        const ed = state.editor;
+        dom.editorTools.innerHTML = '';
+
+        PALETTE.forEach(function (info, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'editor-tool';
+            button.dataset.kind = 'color';
+            button.dataset.color = String(index);
+            button.title = '绘制' + info.name;
+            button.setAttribute('aria-pressed', ed.tool.kind === 'color' && ed.tool.color === index ? 'true' : 'false');
+
+            const chip = document.createElement('span');
+            chip.className = 'tool-chip';
+            chip.style.setProperty('--c', info.hex);
+            chip.style.setProperty('--pat', info.pattern);
+            const name = document.createElement('span');
+            name.className = 'tool-name';
+            name.textContent = info.short;
+
+            button.appendChild(chip);
+            button.appendChild(name);
+            dom.editorTools.appendChild(button);
+        });
+
+        const wall = document.createElement('button');
+        wall.type = 'button';
+        wall.className = 'editor-tool';
+        wall.dataset.kind = 'wall';
+        wall.title = '绘制障碍块';
+        wall.setAttribute('aria-pressed', ed.tool.kind === 'wall' ? 'true' : 'false');
+        const wallChip = document.createElement('span');
+        wallChip.className = 'tool-chip tool-chip--wall';
+        const wallName = document.createElement('span');
+        wallName.className = 'tool-name';
+        wallName.textContent = '障碍';
+        wall.appendChild(wallChip);
+        wall.appendChild(wallName);
+        dom.editorTools.appendChild(wall);
+
+        updateEditorToolUI();
+    }
+
+    function updateEditorToolUI() {
+        const ed = state.editor;
+        Array.prototype.forEach.call(dom.editorTools.children, function (button) {
+            const selected = ed.tool.kind === 'wall'
+                ? button.dataset.kind === 'wall'
+                : button.dataset.kind === 'color' && Number(button.dataset.color) === ed.tool.color;
+            button.classList.toggle('is-selected', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+    }
+
+    function selectEditorTool(kind, color) {
+        const ed = state.editor;
+        if (ed.busy) return;
+        if (kind === 'wall') ed.tool = { kind: 'wall' };
+        else if (PALETTE[color]) ed.tool = { kind: 'color', color: color };
+        updateEditorToolUI();
+    }
+
+    function buildEditorTargets() {
+        const ed = state.editor;
+        dom.editorTargets.innerHTML = '';
+
+        PALETTE.forEach(function (info, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'editor-target';
+            button.dataset.target = String(index);
+            button.title = '把' + info.name + '设为目标色';
+            button.setAttribute('aria-pressed', ed.target === index ? 'true' : 'false');
+
+            const chip = document.createElement('span');
+            chip.className = 'target-chip';
+            chip.style.setProperty('--c', info.hex);
+            chip.style.setProperty('--pat', info.pattern);
+            const name = document.createElement('span');
+            name.className = 'target-name';
+            name.textContent = info.short;
+
+            button.appendChild(chip);
+            button.appendChild(name);
+            dom.editorTargets.appendChild(button);
+        });
+        updateEditorTargetUI();
+    }
+
+    function updateEditorTargetUI() {
+        const ed = state.editor;
+        Array.prototype.forEach.call(dom.editorTargets.children, function (button) {
+            const selected = Number(button.dataset.target) === ed.target;
+            button.classList.toggle('is-selected', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+    }
+
+    function updateEditorSizeUI() {
+        Array.prototype.forEach.call(dom.editorSize.children, function (button) {
+            button.classList.toggle('is-selected', Number(button.dataset.size) === state.editor.w);
+            button.setAttribute('aria-pressed', Number(button.dataset.size) === state.editor.w ? 'true' : 'false');
+        });
+    }
+
+    function editorRows() {
+        const ed = state.editor;
+        const rows = [];
+        for (let y = 0; y < ed.h; y++) {
+            let line = '';
+            for (let x = 0; x < ed.w; x++) {
+                const value = ed.cells[y * ed.w + x];
+                line += value === Solver.OBSTACLE ? '.' : String(value);
+            }
+            rows.push(line);
+        }
+        return rows;
+    }
+
+    function readSavedCustom() {
+        try {
+            const raw = localStorage.getItem(CUSTOM_KEY);
+            if (!raw) return null;
+            const def = JSON.parse(raw);
+            if (!def || !Array.isArray(def.rows) || !EDITOR_SIZES.includes(def.rows.length)) return null;
+            if (!Number.isInteger(def.target) || !PALETTE[def.target]) return null;
+            const width = def.rows[0].length;
+            if (!EDITOR_SIZES.includes(width)) return null;
+            for (const row of def.rows) {
+                if (typeof row !== 'string' || row.length !== width) return null;
+            }
+            const parsed = Solver.parseLevel({ rows: def.rows, target: def.target, maxMoves: 12 });
+            if (parsed.colorCount > PALETTE.length) return null;
+            return def;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function saveCustomDef(def) {
+        try {
+            localStorage.setItem(CUSTOM_KEY, JSON.stringify(def));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function resetEditorCanvas(size, target) {
+        const ed = state.editor;
+        ed.w = size;
+        ed.h = size;
+        ed.target = Number.isInteger(target) && PALETTE[target] ? target : 0;
+        ed.cells = new Int8Array(size * size).fill(ed.target);
+        ed.tool = { kind: 'color', color: ed.target === 0 ? 1 : 0 };
+        ed.strokeDirty = false;
+        ed.painting = false;
+        ed.lastIndex = -1;
+    }
+
+    function loadEditorFromDef(def) {
+        const ed = state.editor;
+        const parsed = Solver.parseLevel({ rows: def.rows, target: def.target, maxMoves: 12 });
+        ed.w = parsed.w;
+        ed.h = parsed.h;
+        ed.target = parsed.target;
+        ed.cells = parsed.cells.slice();
+        ed.tool = { kind: 'color', color: parsed.target === 0 ? 1 : 0 };
+        ed.strokeDirty = false;
+        ed.painting = false;
+        ed.lastIndex = -1;
+    }
+
+    function refreshEditor() {
+        updateEditorSizeUI();
+        updateEditorToolUI();
+        updateEditorTargetUI();
+        updateEditorStats();
+    }
+
+    function openEditor() {
+        if (state.editor.open || state.solving) return;
+        if (state.status !== 'playing') return;
+        if (state.demo) stopDemo();
+        hideOverlay();
+        clearHint();
+        clearPreview(true);
+
+        state.editor.open = true;
+        state.editor.busy = false;
+        state.editor.run++;
+        state.editor.painting = false;
+        dom.editorStart.disabled = false;
+        dom.editorStart.textContent = '验证并开始';
+        document.body.classList.add('editor-open');
+        dom.editor.hidden = false;
+        dom.editor.scrollTop = 0;
+        const editorBody = dom.editor.querySelector('.editor-body');
+        if (editorBody) editorBody.scrollTop = 0;
+
+        const saved = readSavedCustom();
+        let loadedSaved = false;
+        if (saved) {
+            try {
+                loadEditorFromDef(saved);
+                loadedSaved = true;
+                dom.custom.classList.add('has-custom');
+                dom.custom.title = '打开自定义残局编辑器（已保存一局）';
+            } catch (error) {
+                resetEditorCanvas(7, 0);
+            }
+        } else {
+            resetEditorCanvas(7, 0);
+        }
+
+        buildEditorTools();
+        buildEditorTargets();
+        updateEditorSizeUI();
+        buildEditorBoard();
+        refreshEditor();
+        setEditorStatus(
+            loadedSaved
+                ? '上次的自定义残局已载入。继续修改，或直接验证开始。'
+                : '先从工具里选一种颜色，在金色画布上涂抹；也可以点“随机铺色”。',
+            ''
+        );
+
+        requestAnimationFrame(function () {
+            dom.editorClose.focus();
+        });
+    }
+
+    function closeEditor() {
+        if (!state.editor.open) return;
+        state.editor.open = false;
+        state.editor.run++;
+        state.editor.busy = false;
+        state.editor.painting = false;
+        state.editor.lastIndex = -1;
+        dom.editor.hidden = true;
+        dom.editorStart.disabled = false;
+        dom.editorStart.textContent = '验证并开始';
+        document.body.classList.remove('editor-open');
+        dom.custom.focus({ preventScroll: true });
+    }
+
+    function resizeEditor(size) {
+        if (!EDITOR_SIZES.includes(size) || state.editor.busy) return;
+        const ed = state.editor;
+        if (size === ed.w) return;
+        const old = ed.cells;
+        const oldW = ed.w;
+        const oldH = ed.h;
+        const next = new Int8Array(size * size).fill(ed.target);
+        const copyW = Math.min(oldW, size);
+        const copyH = Math.min(oldH, size);
+        for (let y = 0; y < copyH; y++) {
+            for (let x = 0; x < copyW; x++) next[y * size + x] = old[y * oldW + x];
+        }
+        ed.w = size;
+        ed.h = size;
+        ed.cells = next;
+        ed.strokeDirty = false;
+        buildEditorBoard();
+        updateEditorSizeUI();
+        updateEditorStats();
+        setEditorStatus('画布已调整为 ' + size + '×' + size + '，原有内容已尽量保留。', '');
+    }
+
+    function clearEditorCanvas() {
+        if (state.editor.busy) return;
+        const ed = state.editor;
+        ed.cells.fill(ed.target);
+        ed.strokeDirty = false;
+        buildEditorBoard();
+        updateEditorStats();
+        setEditorStatus('画布已铺满' + colorName(ed.target) + '，从调色盘选色开始绘制。', '');
+    }
+
+    function randomizeEditor() {
+        if (state.editor.busy) return;
+        const ed = state.editor;
+        const rows = makeOrganicRows(
+            ed.w,
+            PALETTE.length,
+            7 + Math.floor(Math.random() * 6),
+            Math.floor(Math.random() * 3)
+        );
+        const parsed = Solver.parseLevel({ rows: rows, target: ed.target, maxMoves: 12 });
+        ed.cells = parsed.cells.slice();
+
+        let targetCount = 0;
+        for (let i = 0; i < ed.cells.length; i++) if (ed.cells[i] === ed.target) targetCount++;
+        let guard = 0;
+        while (targetCount < 3 && guard < 50) {
+            const index = Math.floor(Math.random() * ed.cells.length);
+            if (ed.cells[index] !== Solver.OBSTACLE && ed.cells[index] !== ed.target) {
+                ed.cells[index] = ed.target;
+                targetCount++;
+            }
+            guard++;
+        }
+
+        ed.strokeDirty = false;
+        buildEditorBoard();
+        updateEditorStats();
+        setEditorStatus('随机铺色完成。继续涂抹，或者直接交给求解器验算。', '');
+    }
+
+    function startCustomGame() {
+        const ed = state.editor;
+        if (!ed.open || ed.busy) return;
+
+        const stats = editorCounts();
+        const targetCount = stats.counts[ed.target] || 0;
+        if (stats.playable < 4) {
+            setEditorStatus('至少要留 4 个可染色格。', 'error');
+            return;
+        }
+        if (stats.used < 2) {
+            setEditorStatus('至少要有两种颜色，才需要染色。', 'error');
+            return;
+        }
+        if (targetCount < 1) {
+            setEditorStatus('至少留一格目标色，让整幅画有归处。', 'error');
+            return;
+        }
+
+        const rows = editorRows();
+        let level;
+        try {
+            level = Solver.parseLevel({ rows: rows, target: ed.target, maxMoves: 12 });
+        } catch (error) {
+            setEditorStatus('画布数据有误，请重新绘制。', 'error');
+            return;
+        }
+
+        const token = ++ed.run;
+        ed.busy = true;
+        ed.painting = false;
+        dom.editorStart.disabled = true;
+        dom.editorStart.textContent = '验算中…';
+        setEditorStatus('A* 正在验算这幅画的解……', 'busy');
+
+        waitFrame().then(function () {
+            let result;
+            try {
+                result = Solver.solve(level, {
+                    maxMoves: 12,
+                    maxNodes: 180000,
+                    timeLimit: 1400
+                });
+            } catch (error) {
+                console.error(error);
+                if (token === ed.run && ed.open) {
+                    ed.busy = false;
+                    dom.editorStart.disabled = false;
+                    dom.editorStart.textContent = '验证并开始';
+                    setEditorStatus('求解器遇到了一点问题，请重试。', 'error');
+                }
+                return;
+            }
+
+            if (token !== ed.run || !ed.open) return;
+
+            if (result.status !== 'solved') {
+                ed.busy = false;
+                dom.editorStart.disabled = false;
+                dom.editorStart.textContent = '验证并开始';
+                if (result.status === 'limit') {
+                    setEditorStatus('局面有点复杂，没能在预算内验完。减少颜色或障碍再试试。', 'error');
+                } else if (result.status === 'infeasible') {
+                    setEditorStatus('12 步内无法完成。减少颜色，或把更多格子交给目标色。', 'error');
+                } else {
+                    setEditorStatus('这局在 12 步内无解。调整一下配色，再验算一次。', 'error');
+                }
+                return;
+            }
+
+            const par = result.moves.length;
+            if (par < 1) {
+                ed.busy = false;
+                dom.editorStart.disabled = false;
+                dom.editorStart.textContent = '验证并开始';
+                setEditorStatus('画布已经是目标色了，换点颜色再画。', 'error');
+                return;
+            }
+
+            const previous = readSavedCustom();
+            const sameBoard = !!(previous
+                && previous.target === ed.target
+                && previous.rows.length === rows.length
+                && previous.rows.every(function (row, index) { return row === rows[index]; }));
+            const def = {
+                id: sameBoard && previous.id ? previous.id : 'custom-' + Date.now().toString(36),
+                name: '自定义残局',
+                tier: '自定义',
+                note: ed.w + '×' + ed.h + ' 手绘残局 · 求解器验算 · 最优 ' + par + ' 步',
+                target: ed.target,
+                par: par,
+                limit: Math.min(12, par + 1),
+                rows: rows,
+                custom: true
+            };
+            const persisted = saveCustomDef(def);
+            if (persisted) {
+                dom.custom.classList.add('has-custom');
+                dom.custom.title = '打开自定义残局编辑器（已保存一局）';
+            }
+            closeEditor();
+            loadCustomLevel(def);
+            scrollToGame();
+            focusStageTitle();
+            toast(persisted
+                ? '自定义残局已保存：最优 ' + par + ' 步。'
+                : '自定义残局已生成，但浏览器不允许本地保存。');
+        }).catch(function (error) {
+            console.error(error);
+            if (token === ed.run && ed.open) {
+                ed.busy = false;
+                dom.editorStart.disabled = false;
+                dom.editorStart.textContent = '验证并开始';
+                setEditorStatus('验算失败，请再试一次。', 'error');
+            }
+        });
+    }
+
+    function requestCustomEditor() {
+        if (state.solving || state.status !== 'playing') return;
+        if (state.demo) stopDemo();
+        openEditor();
     }
 
     /* ---------------------------------------------------------------------
@@ -1349,6 +1997,8 @@
             if (state.solving) return;
             if (state.demo) stopDemo();
             loadLevel(index);
+            scrollToGame();
+            focusStageTitle();
         });
 
         dom.undo.addEventListener('click', function () { undoMove(false); });
@@ -1358,7 +2008,51 @@
         dom.demo.addEventListener('click', startDemo);
         dom.prev.addEventListener('click', prevLevel);
         dom.next.addEventListener('click', nextLevel);
+        dom.custom.addEventListener('click', requestCustomEditor);
         dom.random.addEventListener('click', requestRandomLevel);
+
+        dom.editor.addEventListener('click', function (event) {
+            if (event.target === dom.editor) closeEditor();
+        });
+        dom.editorClose.addEventListener('click', closeEditor);
+        dom.editorCancel.addEventListener('click', closeEditor);
+        dom.editorClear.addEventListener('click', clearEditorCanvas);
+        dom.editorRandom.addEventListener('click', randomizeEditor);
+        dom.editorStart.addEventListener('click', startCustomGame);
+
+        dom.editorSize.addEventListener('click', function (event) {
+            const button = event.target.closest('[data-size]');
+            if (!button) return;
+            resizeEditor(Number(button.dataset.size));
+        });
+
+        dom.editorTools.addEventListener('click', function (event) {
+            const button = event.target.closest('.editor-tool');
+            if (!button || state.editor.busy) return;
+            selectEditorTool(button.dataset.kind, Number(button.dataset.color));
+        });
+
+        dom.editorTargets.addEventListener('click', function (event) {
+            const button = event.target.closest('.editor-target');
+            if (!button || state.editor.busy) return;
+            const target = Number(button.dataset.target);
+            if (!PALETTE[target] || target === state.editor.target) return;
+            state.editor.target = target;
+            state.editor.strokeDirty = false;
+            updateEditorTargetUI();
+            for (let i = 0; i < state.editor.cells.length; i++) styleEditorCell(state.editor.cellEls[i], i);
+            updateEditorStats();
+            setEditorStatus('目标色已改为' + colorName(target) + '，开始前会重新验算。', '');
+        });
+
+        dom.editorBoard.addEventListener('pointerdown', startEditorStroke);
+        dom.editorBoard.addEventListener('pointermove', moveEditorStroke);
+        dom.editorBoard.addEventListener('contextmenu', function (event) {
+            if (event.target.closest('.edit-cell')) event.preventDefault();
+        });
+        window.addEventListener('pointerup', endEditorStroke);
+        window.addEventListener('pointercancel', endEditorStroke);
+        window.addEventListener('blur', endEditorStroke);
 
         dom.sound.addEventListener('click', function () {
             audio.muted = !audio.muted;
@@ -1373,10 +2067,25 @@
             const target = event.target;
             if (target && target.closest && target.closest('input, textarea, select')) return;
 
+            if (state.editor.open) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeEditor();
+                }
+                return;
+            }
+
             const key = event.key.toLowerCase();
             if (/^[1-5]$/.test(key)) {
                 event.preventDefault();
                 selectColor(Number(key) - 1);
+                return;
+            }
+            if (key === 'c') {
+                if (!dom.custom.disabled) {
+                    event.preventDefault();
+                    requestCustomEditor();
+                }
                 return;
             }
             if (key === 'u') {
@@ -1424,6 +2133,9 @@
         state.progress = loadProgress();
         audio.muted = state.progress.muted;
         updateSoundButton();
+        const hasCustom = !!readSavedCustom();
+        dom.custom.classList.toggle('has-custom', hasCustom);
+        dom.custom.title = hasCustom ? '打开自定义残局编辑器（已保存一局）' : '打开自定义残局编辑器';
         bindEvents();
         loadLevel(0);
     }

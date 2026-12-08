@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>溢彩画 Chroma Fill · JustALab</title>
-    <meta name="description" content="溢彩画：选择一种颜色，点击色块，让整片连通区域随之染色。在步数限制内把画布染成目标色。内置 A* 求解器、提示与自动演示，免费网页小游戏，无需注册。">
-    <meta name="keywords" content="溢彩画,鸣潮,染色游戏,flood fill,网页小游戏,求解器,A*,Chroma Fill,JustALab">
+    <meta name="description" content="溢彩画：选择一种颜色，点击色块，让整片连通区域随之染色。在步数限制内把画布染成目标色。内置 A* 求解器、提示、自动演示与自定义残局编辑器，免费网页小游戏，无需注册。">
+    <meta name="keywords" content="溢彩画,鸣潮,染色游戏,flood fill,网页小游戏,求解器,A*,自定义残局,关卡编辑器,Chroma Fill,JustALab">
     <meta name="theme-color" content="#f3efe4">
     <meta name="color-scheme" content="light">
     <link rel="canonical" href="https://lab.justpureh2o.cn/chroma-fill/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="JustALab">
     <meta property="og:title" content="溢彩画 Chroma Fill · JustALab">
-    <meta property="og:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、提示与自动演示。">
+    <meta property="og:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、自定义残局编辑器、提示与自动演示。">
     <meta property="og:url" content="https://lab.justpureh2o.cn/chroma-fill/">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="溢彩画 Chroma Fill · JustALab">
-    <meta name="twitter:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、提示与自动演示。">
+    <meta name="twitter:description" content="选择颜色，让整片连通区域漫染；在步数内把画布归一。内置 A* 求解器、自定义残局编辑器、提示与自动演示。">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="index.css">
     <script defer src="solver.js"></script>
@@ -165,7 +165,7 @@
                     <li>障碍块不能染色，也会阻断连通。</li>
                     <li>在步数上限内让所有色块都变成目标色。</li>
                 </ol>
-                <p class="mini-tip">悬停色块可以预览整块连通区域。卡住时，让右侧的求解器帮你算一步。</p>
+                <p class="mini-tip">悬停色块可以预览整块连通区域。卡住时，让右侧的求解器帮你算一步；想自己画一局，去下方的“画布”区打开“自定义残局”。</p>
             </section>
         </aside>
     </section>
@@ -176,7 +176,10 @@
                 <p class="kicker">SELECT A CANVAS</p>
                 <h2 id="levels-title">画布</h2>
             </div>
-            <button id="random" class="btn btn--ghost" type="button">随机残局 <span aria-hidden="true">✦</span></button>
+            <div class="levels-head-actions">
+                <button id="custom" class="btn btn--ghost" type="button">自定义残局 <span aria-hidden="true">✎</span></button>
+                <button id="random" class="btn btn--ghost" type="button">随机残局 <span aria-hidden="true">✦</span></button>
+            </div>
         </div>
         <div id="levels" class="levels" role="group" aria-label="选择关卡"></div>
     </section>
@@ -186,6 +189,60 @@
     <span>© 2026 JustALab</span>
     <span>灵感来自《鸣潮》溢彩画 <em>/</em> 独立网页实现</span>
 </footer>
+
+<div id="editor" class="editor" hidden>
+    <div class="editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" aria-describedby="editor-tip">
+        <header class="editor-head">
+            <div>
+                <p class="kicker">PUZZLE LAB <span>/</span> CUSTOM</p>
+                <h2 id="editor-title">自定义残局</h2>
+            </div>
+            <button id="editor-close" class="icon-btn" type="button" aria-label="关闭编辑器" title="关闭">×</button>
+        </header>
+
+        <div class="editor-body">
+            <div class="editor-board-col">
+                <div class="editor-board-shell">
+                    <div id="editor-board" class="board editor-board" role="group" aria-label="自定义残局绘制区"></div>
+                </div>
+                <p class="editor-tip" id="editor-tip">选择工具后，在棋盘上点击或按住拖动。障碍块会阻断连通，目标色是整幅画最终的归处。</p>
+            </div>
+
+            <aside class="editor-side">
+                <section class="editor-section">
+                    <div class="editor-label"><span>画布尺寸</span><small>5 – 7</small></div>
+                    <div id="editor-size" class="editor-sizes" role="group" aria-label="画布尺寸">
+                        <button type="button" data-size="5">5×5</button>
+                        <button type="button" data-size="6">6×6</button>
+                        <button type="button" data-size="7">7×7</button>
+                    </div>
+                </section>
+
+                <section class="editor-section">
+                    <div class="editor-label"><span>绘制工具</span><small>可拖动</small></div>
+                    <div id="editor-tools" class="editor-tools" role="group" aria-label="绘制工具"></div>
+                </section>
+
+                <section class="editor-section">
+                    <div class="editor-label"><span>目标色</span><small>全盘归一</small></div>
+                    <div id="editor-targets" class="editor-targets" role="group" aria-label="选择目标色"></div>
+                </section>
+
+                <div id="editor-stats" class="editor-stats"></div>
+                <p id="editor-status" class="editor-status" role="status" aria-live="polite">涂好之后，让求解器验算一下。</p>
+
+                <div class="editor-actions">
+                    <button id="editor-clear" class="btn" type="button">清空</button>
+                    <button id="editor-random" class="btn" type="button">随机铺色</button>
+                </div>
+                <div class="editor-actions editor-actions--primary">
+                    <button id="editor-cancel" class="btn" type="button">取消</button>
+                    <button id="editor-start" class="btn btn--ink" type="button">验证并开始</button>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
