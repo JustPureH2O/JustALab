@@ -7,7 +7,8 @@ const {
     paint,
     isSolved,
     lowerBound,
-    solve
+    solve,
+    solveFeasible
 } = require('./solver.js');
 const { LEVELS, PALETTE } = require('./levels.js');
 
@@ -150,6 +151,26 @@ for (const def of LEVELS) {
         assert.equal(isSolved(finalCells, level.target), true, 'replayed solution reaches the target');
     });
 }
+
+/* -------------------------------------------------------------------------
+ * Large-board fallback
+ * ---------------------------------------------------------------------- */
+
+check('beam fallback returns a replayable solution on a 20×20 board', () => {
+    const def = LEVELS.find(function (level) { return level.id === 'boundless'; });
+    assert.ok(def, '20×20 level should exist');
+    const level = parseLevel({ rows: def.rows, target: def.target, maxMoves: 12 });
+    const result = solveFeasible(level, {
+        maxMoves: 12,
+        beamWidth: 24,
+        maxNodes: 80000,
+        timeLimit: 1200
+    });
+    assert.equal(result.status, 'solved');
+    assert.equal(result.optimal, false);
+    const finalCells = replay(level, result.moves);
+    assert.equal(isSolved(finalCells, level.target), true);
+});
 
 /* -------------------------------------------------------------------------
  * Random player positions

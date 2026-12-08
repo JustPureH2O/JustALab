@@ -10,7 +10,7 @@
     const STORAGE_KEY = 'chromaFill.v1';
     const CUSTOM_KEY = 'chromaFill.custom.v1';
     const MAX_RANDOM_ATTEMPTS = 18;
-    const EDITOR_SIZES = [5, 6, 7];
+    const EDITOR_SIZES = Array.from({ length: 16 }, function (_, index) { return index + 5; });
 
     if (!Solver || !PALETTE.length || !CURATED.length) {
         console.error('Chroma Fill: missing solver or level data.');
@@ -66,7 +66,8 @@
         editor: document.getElementById('editor'),
         editorBoard: document.getElementById('editor-board'),
         editorClose: document.getElementById('editor-close'),
-        editorSize: document.getElementById('editor-size'),
+        editorSizeSelect: document.getElementById('editor-size-select'),
+        editorSizePresets: document.getElementById('editor-size-presets'),
         editorTools: document.getElementById('editor-tools'),
         editorTargets: document.getElementById('editor-targets'),
         editorStats: document.getElementById('editor-stats'),
@@ -89,6 +90,7 @@
         maxMoves: 8,
         target: 0,
         par: null,
+        optimal: true,
         selected: 0,
         moves: 0,
         history: [],
@@ -325,6 +327,7 @@
         state.maxMoves = Number.isInteger(def.limit) ? def.limit : parsed.maxMoves;
         state.target = def.target;
         state.par = Number.isInteger(def.par) ? def.par : null;
+        state.optimal = def.optimal !== false;
         state.selected = state.target;
         state.moves = 0;
         state.history = [];
@@ -378,6 +381,7 @@
         const level = state.level;
         dom.board.innerHTML = '';
         dom.board.classList.remove('is-won', 'is-locked');
+        dom.board.classList.toggle('is-dense', level.w >= 10);
         dom.board.style.setProperty('--w', level.w);
         dom.board.setAttribute('aria-label', level.def.name + ' 棋盘，' + level.w + ' 乘 ' + level.h);
         state.cellEls = new Array(level.w * level.h);
@@ -508,13 +512,19 @@
      * Moves
      * ------------------------------------------------------------------- */
 
+    function defaultSolverNote() {
+        return state.level && state.level.w >= 10
+            ? 'A* 先尝试最短解；大棋盘超出预算时，会自动退回可行解搜索。'
+            : 'A* 会从当前局面搜索一条最短染色序列。';
+    }
+
     function invalidateSolution() {
         state.solutionRes = null;
         dom.solution.hidden = true;
         dom.solution.innerHTML = '';
         dom.demo.disabled = true;
         setSolverStatus('就绪', '');
-        dom.solverNote.textContent = 'A* 会从当前局面搜索一条最短染色序列。';
+        dom.solverNote.textContent = defaultSolverNote();
     }
 
     function applyMove(index, color, options) {
@@ -768,7 +778,7 @@
 
     function resetSolverPanel() {
         setSolverStatus('就绪', '');
-        dom.solverNote.textContent = 'A* 会从当前局面搜索一条最短染色序列。';
+        dom.solverNote.textContent = defaultSolverNote();
         dom.solution.hidden = true;
         dom.solution.innerHTML = '';
         dom.demo.textContent = '演示';
@@ -799,9 +809,12 @@
         });
 
         dom.solution.hidden = false;
-        setSolverStatus(result.moves.length + ' 步', 'ok');
-        dom.solverNote.textContent = '最短 ' + result.moves.length + ' 步 · 搜索 '
-            + Number(result.explored).toLocaleString('zh-CN') + ' 个局面 · ' + result.ms + ' ms';
+        const isOptimal = result.optimal !== false;
+        setSolverStatus(isOptimal ? result.moves.length + ' 步' : '可行 ' + result.moves.length + ' 步', 'ok');
+        dom.solverNote.textContent = (isOptimal
+            ? '最短 ' + result.moves.length + ' 步'
+            : '启发式可行解 ' + result.moves.length + ' 步 · 不保证最短')
+            + ' · 搜索 ' + Number(result.explored).toLocaleString('zh-CN') + ' 个局面 · ' + result.ms + ' ms';
         dom.demo.disabled = false;
         dom.demo.textContent = '演示';
     }
@@ -817,6 +830,9 @@
         } else if (result.status === 'unsolvable') {
             setSolverStatus('无解', 'warn');
             dom.solverNote.textContent = '在剩余 ' + remaining + ' 步内已经无法完成。撤销一步，换条路走。';
+        } else if (result.status === 'feasible-failed') {
+            setSolverStatus('暂未找到解', 'warn');
+            dom.solverNote.textContent = '启发式搜索也没能在预算内找到解。可以撤销几步，或把棋盘重置后再试。';
         } else {
             setSolverStatus('搜索超时', 'warn');
             dom.solverNote.textContent = '搜索超出了本次预算。可以重来，或先自己走一步再求解。';
@@ -843,19 +859,33 @@
         dom.solution.hidden = true;
 
         return waitFrame().then(function () {
-            const result = Solver.solve(
-                {
-                    w: state.level.w,
-                    h: state.level.h,
-                    cells: state.cells,
-                    target: state.target
-                },
+            const board = {
+                w: state.level.w,
+                h: state.level.h,
+                cells: state.cells,
+                target: state.target
+            };
+            const isLarge = state.level.w * state.level.h >= 144;
+            let result = Solver.solve(
+                board,
                 {
                     maxMoves: remaining,
                     maxNodes: 180000,
-                    timeLimit: 1400
+                    timeLimit: isLarge ? 800 : 1400
                 }
             );
+
+            if (result.status === 'limit') {
+                const fallback = Solver.solveFeasible(board, {
+                    maxMoves: remaining,
+                    beamWidth: 36,
+                    maxNodes: 120000,
+                    timeLimit: 1100
+                });
+                if (fallback.status === 'solved' || fallback.status === 'feasible-failed' || fallback.status === 'limit') {
+                    result = fallback;
+                }
+            }
 
             state.solving = false;
             state.busy = false;
@@ -865,8 +895,10 @@
             if (result.status === 'solved') {
                 if (options.render === false) {
                     state.solutionRes = result;
-                    setSolverStatus('还需 ' + result.moves.length + ' 步', 'ok');
-                    dom.solverNote.textContent = '提示已就绪：亮起的区域就是下一步要点的位置。';
+                    setSolverStatus((result.optimal === false ? '参考 ' : '还需 ') + result.moves.length + ' 步', 'ok');
+                    dom.solverNote.textContent = result.optimal === false
+                        ? '大棋盘提示：这是一条启发式可行解，亮起的区域是下一步。'
+                        : '提示已就绪：亮起的区域就是下一步要点的位置。';
                     dom.solution.hidden = true;
                     dom.demo.disabled = false;
                 } else {
@@ -1118,7 +1150,9 @@
         renderLevelChips();
 
         const parText = state.par
-            ? (state.moves === state.par ? '最优步数' : '参考最优 ' + state.par + ' 步')
+            ? (state.optimal
+                ? (state.moves === state.par ? '最优步数' : '参考最优 ' + state.par + ' 步')
+                : '参考解 ' + state.par + ' 步')
             : '';
         const copyParts = [
             '用 <strong>' + state.moves + '</strong> 步完成',
@@ -1456,6 +1490,7 @@
     function buildEditorBoard() {
         const ed = state.editor;
         dom.editorBoard.innerHTML = '';
+        dom.editorBoard.classList.toggle('is-dense', ed.w >= 10);
         dom.editorBoard.style.setProperty('--w', ed.w);
         dom.editorBoard.setAttribute('aria-label', ed.w + ' 乘 ' + ed.h + ' 自定义棋盘绘制区');
         ed.cellEls = new Array(ed.w * ed.h);
@@ -1635,10 +1670,23 @@
         });
     }
 
+    function populateEditorSizes() {
+        dom.editorSizeSelect.innerHTML = '';
+        EDITOR_SIZES.forEach(function (size) {
+            const option = document.createElement('option');
+            option.value = String(size);
+            option.textContent = size + ' × ' + size;
+            dom.editorSizeSelect.appendChild(option);
+        });
+    }
+
     function updateEditorSizeUI() {
-        Array.prototype.forEach.call(dom.editorSize.children, function (button) {
-            button.classList.toggle('is-selected', Number(button.dataset.size) === state.editor.w);
-            button.setAttribute('aria-pressed', Number(button.dataset.size) === state.editor.w ? 'true' : 'false');
+        const size = String(state.editor.w);
+        if (dom.editorSizeSelect.value !== size) dom.editorSizeSelect.value = size;
+        Array.prototype.forEach.call(dom.editorSizePresets.children, function (button) {
+            const selected = Number(button.dataset.size) === state.editor.w;
+            button.classList.toggle('is-selected', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
     }
 
@@ -1784,7 +1832,10 @@
     }
 
     function resizeEditor(size) {
-        if (!EDITOR_SIZES.includes(size) || state.editor.busy) return;
+        if (!EDITOR_SIZES.includes(size) || state.editor.busy) {
+            updateEditorSizeUI();
+            return;
+        }
         const ed = state.editor;
         if (size === ed.w) return;
         const old = ed.cells;
@@ -1884,11 +1935,24 @@
         waitFrame().then(function () {
             let result;
             try {
+                const isLarge = ed.w * ed.h >= 144;
                 result = Solver.solve(level, {
-                    maxMoves: 12,
+                    maxMoves: 20,
                     maxNodes: 180000,
-                    timeLimit: 1400
+                    timeLimit: isLarge ? 800 : 1400
                 });
+
+                if (result.status === 'limit') {
+                    const fallback = Solver.solveFeasible(level, {
+                        maxMoves: 20,
+                        beamWidth: 36,
+                        maxNodes: 120000,
+                        timeLimit: 1100
+                    });
+                    if (fallback.status === 'solved' || fallback.status === 'feasible-failed' || fallback.status === 'limit') {
+                        result = fallback;
+                    }
+                }
             } catch (error) {
                 console.error(error);
                 if (token === ed.run && ed.open) {
@@ -1908,10 +1972,12 @@
                 dom.editorStart.textContent = '验证并开始';
                 if (result.status === 'limit') {
                     setEditorStatus('局面有点复杂，没能在预算内验完。减少颜色或障碍再试试。', 'error');
+                } else if (result.status === 'feasible-failed') {
+                    setEditorStatus('启发式搜索也没能找到 20 步内的解。试着简化棋盘，或减少颜色。', 'error');
                 } else if (result.status === 'infeasible') {
-                    setEditorStatus('12 步内无法完成。减少颜色，或把更多格子交给目标色。', 'error');
+                    setEditorStatus('20 步内无法完成。减少颜色，或把更多格子交给目标色。', 'error');
                 } else {
-                    setEditorStatus('这局在 12 步内无解。调整一下配色，再验算一次。', 'error');
+                    setEditorStatus('这局在 20 步内无解。调整一下配色，再验算一次。', 'error');
                 }
                 return;
             }
@@ -1934,10 +2000,13 @@
                 id: sameBoard && previous.id ? previous.id : 'custom-' + Date.now().toString(36),
                 name: '自定义残局',
                 tier: '自定义',
-                note: ed.w + '×' + ed.h + ' 手绘残局 · 求解器验算 · 最优 ' + par + ' 步',
+                note: ed.w + '×' + ed.h + ' 手绘残局 · '
+                    + (result.optimal === false ? '启发式可行解' : '求解器验算')
+                    + ' · ' + (result.optimal === false ? '参考 ' : '最优 ') + par + ' 步',
                 target: ed.target,
                 par: par,
-                limit: Math.min(12, par + 1),
+                limit: Math.min(20, par + 1),
+                optimal: result.optimal !== false,
                 rows: rows,
                 custom: true
             };
@@ -1951,7 +2020,7 @@
             scrollToGame();
             focusStageTitle();
             toast(persisted
-                ? '自定义残局已保存：最优 ' + par + ' 步。'
+                ? '自定义残局已保存：' + (result.optimal === false ? '参考 ' : '最优 ') + par + ' 步。'
                 : '自定义残局已生成，但浏览器不允许本地保存。');
         }).catch(function (error) {
             console.error(error);
@@ -2020,7 +2089,10 @@
         dom.editorRandom.addEventListener('click', randomizeEditor);
         dom.editorStart.addEventListener('click', startCustomGame);
 
-        dom.editorSize.addEventListener('click', function (event) {
+        dom.editorSizeSelect.addEventListener('change', function () {
+            resizeEditor(Number(dom.editorSizeSelect.value));
+        });
+        dom.editorSizePresets.addEventListener('click', function (event) {
             const button = event.target.closest('[data-size]');
             if (!button) return;
             resizeEditor(Number(button.dataset.size));
@@ -2133,6 +2205,7 @@
         state.progress = loadProgress();
         audio.muted = state.progress.muted;
         updateSoundButton();
+        populateEditorSizes();
         const hasCustom = !!readSavedCustom();
         dom.custom.classList.toggle('has-custom', hasCustom);
         dom.custom.title = hasCustom ? '打开自定义残局编辑器（已保存一局）' : '打开自定义残局编辑器';

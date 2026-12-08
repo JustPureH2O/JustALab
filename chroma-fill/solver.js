@@ -317,7 +317,7 @@
         let capped = false;
 
         while (heap.size) {
-            if ((explored & 511) === 0 && Date.now() - t0 > timeLimit) {
+            if (Date.now() - t0 > timeLimit) {
                 capped = true;
                 break;
             }
@@ -407,6 +407,139 @@
         };
     }
 
+    /**
+     * Beam-search fallback for large boards where exact A* may exceed its
+     * budget. It returns a valid sequence, not necessarily the shortest one.
+     * States are ranked by the admissible colour bound, component count and
+     * remaining non-target cells; only the best beam survives each ply.
+     */
+    function solveFeasible(level, options) {
+        options = options || {};
+        const w = level.w;
+        const h = level.h;
+        const target = level.target;
+        const maxMoves = Number.isInteger(options.maxMoves) ? options.maxMoves : 20;
+        const beamWidth = Number.isInteger(options.beamWidth) ? options.beamWidth : 36;
+        const maxNodes = Number.isInteger(options.maxNodes) ? options.maxNodes : 120000;
+        const timeLimit = Number.isInteger(options.timeLimit) ? options.timeLimit : 1200;
+        const t0 = Date.now();
+        const start = level.cells.slice();
+        const initialBound = lowerBound(start, w, h, target);
+
+        if (isSolved(start, target)) {
+            return {
+                status: 'solved', moves: [], optimal: true, fallback: true,
+                explored: 0, ms: 0, lowerBound: 0, maxMoves: maxMoves
+            };
+        }
+
+        let beam = [{ cells: start, path: null }];
+        let explored = 0;
+        let capped = false;
+
+        for (let depth = 0; depth < maxMoves; depth++) {
+            const candidates = [];
+            const seen = new Set();
+
+            for (let bi = 0; bi < beam.length; bi++) {
+                if (Date.now() - t0 > timeLimit) {
+                    capped = true;
+                    break;
+                }
+                if (explored >= maxNodes) {
+                    capped = true;
+                    break;
+                }
+
+                const node = beam[bi];
+                const comps = components(node.cells, w, h);
+
+                for (let ci = 0; ci < comps.length; ci++) {
+                    const comp = comps[ci];
+                    const destinations = [];
+
+                    if (comp.color !== target) destinations.push(target);
+                    comp.adjacent.forEach(function (color) {
+                        if (color !== comp.color && destinations.indexOf(color) === -1) {
+                            destinations.push(color);
+                        }
+                    });
+
+                    for (let di = 0; di < destinations.length; di++) {
+                        if ((explored & 127) === 0) {
+                            if (Date.now() - t0 > timeLimit || explored >= maxNodes) {
+                                capped = true;
+                                break;
+                            }
+                        }
+                        const color = destinations[di];
+                        const next = node.cells.slice();
+                        for (let k = 0; k < comp.cells.length; k++) next[comp.cells[k]] = color;
+                        explored++;
+
+                        const move = { color: color, cell: comp.cells[0] };
+                        if (isSolved(next, target)) {
+                            const moves = [move];
+                            let cursor = node.path;
+                            while (cursor) {
+                                moves.push(cursor.move);
+                                cursor = cursor.prev;
+                            }
+                            moves.reverse();
+                            return {
+                                status: 'solved',
+                                moves: moves,
+                                optimal: false,
+                                fallback: true,
+                                explored: explored,
+                                ms: Date.now() - t0,
+                                lowerBound: initialBound,
+                                maxMoves: maxMoves
+                            };
+                        }
+
+                        const nextKey = keyOf(next);
+                        if (seen.has(nextKey)) continue;
+                        seen.add(nextKey);
+
+                        const bound = lowerBound(next, w, h, target);
+                        const compCount = components(next, w, h).length;
+                        let nonTarget = 0;
+                        for (let p = 0; p < next.length; p++) {
+                            if (next[p] !== OBSTACLE && next[p] !== target) nonTarget++;
+                        }
+                        const score = bound * 1000000 + compCount * 1000 + nonTarget;
+                        candidates.push({
+                            cells: next,
+                            score: score,
+                            path: { prev: node.path, move: move }
+                        });
+                    }
+
+                    if (capped) break;
+                }
+
+                if (capped) break;
+            }
+
+            if (capped) break;
+            if (!candidates.length) break;
+            candidates.sort(function (a, b) { return a.score - b.score; });
+            beam = candidates.slice(0, beamWidth);
+        }
+
+        return {
+            status: capped ? 'limit' : 'feasible-failed',
+            moves: [],
+            optimal: false,
+            fallback: true,
+            explored: explored,
+            ms: Date.now() - t0,
+            lowerBound: initialBound,
+            maxMoves: maxMoves
+        };
+    }
+
     function formatCoord(index, w) {
         const x = index % w;
         const y = (index / w) | 0;
@@ -422,6 +555,7 @@
         isSolved: isSolved,
         lowerBound: lowerBound,
         solve: solve,
+        solveFeasible: solveFeasible,
         formatCoord: formatCoord
     };
 });
