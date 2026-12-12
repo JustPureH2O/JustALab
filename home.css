@@ -403,6 +403,75 @@ a {
     background-size: auto 82%;
 }
 
+/* UEG Portal — a small orbital cutaway that echoes the concept site. */
+.visual--ueg {
+    background-color: #09120f;
+    background-image:
+        radial-gradient(circle at 17% 27%, rgba(243, 239, 228, .7) 0 1.1px, transparent 1.6px),
+        radial-gradient(circle at 31% 68%, rgba(243, 239, 228, .46) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 76% 22%, rgba(243, 239, 228, .55) 0 1.2px, transparent 1.7px),
+        radial-gradient(circle at 89% 79%, rgba(243, 239, 228, .36) 0 1px, transparent 1.5px),
+        linear-gradient(rgba(243, 239, 228, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(243, 239, 228, .05) 1px, transparent 1px);
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+    background-size: auto, auto, auto, auto, 30px 30px, 30px 30px;
+}
+
+.visual--ueg::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 68%;
+    z-index: 2;
+    width: clamp(104px, 12vw, 150px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 32% 25%, #e8f4ee 0%, #bad6ca 7%, #739688 18%, #29453b 42%, #0b1a14 68%, #050b08 100%);
+    box-shadow:
+        0 0 0 1px rgba(224, 242, 233, .2),
+        0 0 55px rgba(134, 201, 177, .2),
+        inset -18px -16px 40px rgba(0, 0, 0, .55);
+    transform: translate(-50%, -50%);
+}
+
+.visual--ueg::after {
+    content: "UEG / 地球公民网络";
+    position: absolute;
+    bottom: 13px;
+    left: 16px;
+    z-index: 3;
+    color: rgba(243, 239, 228, .54);
+    font: 500 8px/1 var(--mono);
+    letter-spacing: .12em;
+}
+
+.ueg-orbit {
+    position: absolute;
+    top: 50%;
+    left: 68%;
+    z-index: 1;
+    width: 72%;
+    height: 68%;
+    border: 1px solid rgba(210, 236, 226, .22);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px rgba(210, 236, 226, .012);
+    transform: translate(-50%, -50%) rotate(-19deg);
+    pointer-events: none;
+}
+
+.ueg-orbit::before {
+    content: "";
+    position: absolute;
+    top: 12%;
+    left: 18%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(194, 80, 44, .13);
+}
+
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
