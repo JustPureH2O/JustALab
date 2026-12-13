@@ -446,7 +446,8 @@
   const COOKIE_KEY = "ueg_housing_application_v1";
   const COOKIE_DAYS = 180;
   const ROUND = 73;
-  const WIN_RATE = 68;
+  const BASE_RATE = 58;
+  const AGE_BONUS = 8;
 
   const CITIES = {
     bj3: { name: "北京三号地下城", area: "华北辖区", code: "B3", zones: ["A", "B", "C"] },
@@ -566,13 +567,25 @@
   const drawCopy = $("#drawCopy");
   const submitButton = $("#submitButton");
   const fullName = $("#fullName");
+  const documentId = $("#documentId");
+  const documentDerived = $("#documentDerived");
   const phone = $("#phone");
+  const personCategory = $("#personCategory");
   const city = $("#city");
   const consent = $("#consent");
+  const weightRate = $("#weightRate");
+  const weightAge = $("#weightAge");
+  const weightCategory = $("#weightCategory");
+  const weightCategoryValue = $("#weightCategoryValue");
 
   const resultNo = $("#resultNo");
   const resultName = $("#resultName");
   const resultPhone = $("#resultPhone");
+  const resultIdMasked = $("#resultIdMasked");
+  const resultCategory = $("#resultCategory");
+  const resultProfile = $("#resultProfile");
+  const resultRate = $("#resultRate");
+  const denialRate = $("#denialRate");
   const resultCity = $("#resultCity");
   const resultCityLabel = $("#resultCityLabel");
   const resultBatch = $("#resultBatch");
@@ -623,17 +636,82 @@
     return value.replace(/.(?=.{2})/g, "*");
   }
 
+  function maskDocument(value) {
+    const clean = String(value || "").trim().toUpperCase();
+    if (clean.length < 10) return clean.replace(/.(?=.{2})/g, "*");
+    return `${clean.slice(0, 6)}${"*".repeat(clean.length - 10)}${clean.slice(-4)}`;
+  }
+
+  function deriveAgeFromDocument(value) {
+    const clean = String(value || "").trim().toUpperCase();
+    if (!/^\d{17}[\dX]$/.test(clean)) return null;
+
+    const year = Number(clean.slice(6, 10));
+    const month = Number(clean.slice(10, 12));
+    const day = Number(clean.slice(12, 14));
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+    const birthDate = new Date(year, month - 1, day);
+    if (
+      birthDate.getFullYear() !== year ||
+      birthDate.getMonth() !== month - 1 ||
+      birthDate.getDate() !== day
+    ) {
+      return null;
+    }
+
+    const today = new Date();
+    if (birthDate > today) return null;
+
+    let age = today.getFullYear() - year;
+    const birthdayPending =
+      today.getMonth() < month - 1 ||
+      (today.getMonth() === month - 1 && today.getDate() < day);
+    if (birthdayPending) age -= 1;
+
+    return {
+      age,
+      birthDate: `${year}-${pad(month)}-${pad(day)}`,
+    };
+  }
+
+  function selectedOption(select) {
+    return select?.selectedOptions?.[0] || null;
+  }
+
+  function optionBonus(select) {
+    const option = selectedOption(select);
+    const bonus = Number(option?.dataset.bonus || 0);
+    return Number.isFinite(bonus) ? bonus : 0;
+  }
+
+  function optionLabel(select, fallback = "—") {
+    const option = selectedOption(select);
+    if (!option || !option.value) return fallback;
+    return option.textContent.split("·")[0].trim();
+  }
+
+  function calculateWeight() {
+    const derived = deriveAgeFromDocument(documentId?.value);
+    const ageBonus = derived && derived.age >= 18 && derived.age < 50 ? AGE_BONUS : 0;
+    const categoryBonus = optionBonus(personCategory);
+    const personalRate = Math.min(96, BASE_RATE + ageBonus + categoryBonus);
+
+    return { ageBonus, categoryBonus, personalRate, derived };
+  }
+
   function pickCity(cityKey) {
     if (cityKey !== "auto") return CITIES[cityKey] || null;
     const keys = Object.keys(CITIES);
     return CITIES[keys[randomInt(keys.length)]];
   }
 
-  function createApplication(name, normalizedPhone, cityKey) {
-    const selectedCity = pickCity(cityKey);
+  function createApplication(profile) {
+    const selectedCity = pickCity(profile.cityKey);
     const randomDigits = randomInt(10000);
     const queueNo = `${selectedCity.code}·${ROUND}·${pad(randomDigits, 4)}`;
-    const admitted = randomInt(100) < WIN_RATE;
+    const { ageBonus, categoryBonus, personalRate } = profile.weight;
+    const admitted = randomInt(100) < personalRate;
     const batch = admitted ? ["A", "B", "C"][randomInt(3)] : "";
     const zone = selectedCity.zones[randomInt(selectedCity.zones.length)];
     const floor = randomInt(24) + 4;
@@ -644,8 +722,14 @@
       version: 1,
       round: ROUND,
       outcome: admitted ? "admitted" : "not-selected",
-      name,
-      phoneMasked: maskPhone(normalizedPhone),
+      name: profile.name,
+      phoneMasked: maskPhone(profile.normalizedPhone),
+      documentMasked: maskDocument(profile.document),
+      age: profile.age,
+      category: profile.categoryLabel,
+      personalRate,
+      ageBonus,
+      categoryBonus,
       cityName: selectedCity.name,
       cityArea: selectedCity.area,
       queueNo,
@@ -660,13 +744,17 @@
     const field = $(`[data-field="${fieldName}"]`);
     const input = {
       name: fullName,
+      document: documentId,
       phone,
+      category: personCategory,
       city,
       consent,
     }[fieldName];
     const error = {
       name: $("#nameError"),
+      document: $("#documentError"),
       phone: $("#phoneError"),
+      category: $("#categoryError"),
       city: $("#cityError"),
       consent: $("#consentError"),
     }[fieldName];
@@ -680,7 +768,9 @@
   }
 
   function clearAllErrors() {
-    ["name", "phone", "city", "consent"].forEach((field) => setFieldError(field, ""));
+    ["name", "document", "phone", "category", "city", "consent"].forEach((field) =>
+      setFieldError(field, "")
+    );
   }
 
   function validateForm() {
@@ -700,10 +790,31 @@
       firstInvalid ||= fullName;
     }
 
+    const documentNumber = documentId.value.trim().toUpperCase();
+    let derived = null;
+    if (!/^\d{17}[\dX]$/.test(documentNumber)) {
+      setFieldError("document", "请输入有效的 18 位身份证号，末位可为 X。");
+      firstInvalid ||= documentId;
+    } else {
+      derived = deriveAgeFromDocument(documentNumber);
+      if (!derived) {
+        setFieldError("document", "身份证号中的出生日期无效。");
+        firstInvalid ||= documentId;
+      } else if (derived.age < 18 || derived.age > 120) {
+        setFieldError("document", "身份证号显示年龄不在 18–120 岁登记范围内。");
+        firstInvalid ||= documentId;
+      }
+    }
+
     const normalizedPhone = normalizePhone(phone.value);
     if (!/^1[3-9]\d{9}$/.test(normalizedPhone)) {
       setFieldError("phone", "请输入有效的 11 位中国大陆手机号码。");
       firstInvalid ||= phone;
+    }
+
+    if (!personCategory.value) {
+      setFieldError("category", "请选择人员类别。");
+      firstInvalid ||= personCategory;
     }
 
     if (!city.value || (city.value !== "auto" && !CITIES[city.value])) {
@@ -721,7 +832,46 @@
       return null;
     }
 
-    return { name, normalizedPhone, cityKey: city.value };
+    return {
+      name,
+      document: documentNumber,
+      normalizedPhone,
+      age: derived?.age ?? null,
+      categoryLabel: optionLabel(personCategory),
+      cityKey: city.value,
+      weight: calculateWeight(),
+    };
+  }
+
+  function updateWeightPreview() {
+    if (!weightRate) return;
+
+    const weight = calculateWeight();
+    weightRate.textContent = String(weight.personalRate);
+    weightAge?.classList.toggle("is-active", weight.ageBonus > 0);
+    weightCategory?.classList.toggle("is-active", weight.categoryBonus > 0);
+    if (weightCategoryValue) {
+      weightCategoryValue.textContent = `+${weight.categoryBonus}%`;
+    }
+  }
+
+  function updateDocumentDerived() {
+    if (!documentDerived) return;
+
+    const derived = deriveAgeFromDocument(documentId?.value);
+    if (!derived) {
+      documentDerived.hidden = true;
+      documentDerived.textContent = "";
+      documentDerived.classList.remove("is-warning");
+      return;
+    }
+
+    const inRange = derived.age >= 18 && derived.age <= 120;
+    const ageNote =
+      !inRange ? " · 不在登记年龄范围" : derived.age < 50 ? " · 年龄权重生效" : "";
+    documentDerived.hidden = false;
+    documentDerived.textContent = `出生日期 ${derived.birthDate} · 年龄 ${derived.age} 岁${ageNote}`;
+    documentDerived.classList.toggle("is-warning", !inRange);
   }
 
   function createBarcode(value) {
@@ -784,8 +934,20 @@
     resultNo.textContent = application.queueNo;
     resultName.textContent = application.name;
     resultPhone.textContent = application.phoneMasked;
+    resultIdMasked.textContent = application.documentMasked || "—";
+    resultCategory.textContent = application.category || "—";
     resultCity.textContent = `${application.cityName} · ${application.cityArea}`;
     passCode.textContent = application.passCode;
+
+    const profileParts = [];
+    if (Number.isFinite(Number(application.age))) profileParts.push(`年龄 ${application.age} 岁`);
+    resultProfile.textContent = profileParts.length ? profileParts.join(" · ") : "历史登记记录";
+
+    const storedRate = Number(application.personalRate);
+    const rateLabel = Number.isFinite(storedRate) && storedRate > 0 ? `${storedRate}%` : "—";
+    resultRate.textContent = rateLabel;
+    denialRate.textContent = rateLabel;
+
     resultSealApproved.hidden = !admitted;
     resultSealDenied.hidden = admitted;
     assignedUnit.hidden = !admitted;
@@ -797,7 +959,7 @@
       resultTitle.textContent = "入住资格已确认";
       resultSub.textContent = restored
         ? "已从本机缓存恢复上次登记结果。你已获得本轮入住资格。"
-        : "本轮抽签已完成，以下为你的预分配信息。";
+        : "本轮已按资格权重完成抽取，以下为你的预分配信息。";
       resultCityLabel.textContent = "分配地下城";
       resultBatchLabel.textContent = "入住批次";
       resultBatch.textContent = `第 ${application.round} 轮 · ${application.batch} 批次`;
@@ -812,7 +974,7 @@
       resultTitle.textContent = "本轮未中签";
       resultSub.textContent = restored
         ? "已从本机缓存恢复上次抽签结果。本轮未获得入住资格。"
-        : "本轮抽签已完成。很遗憾，你未获得本轮地下城入住资格。";
+        : "本轮已按资格权重完成抽取。很遗憾，你未获得本轮地下城入住资格。";
       resultCityLabel.textContent = "意向地下城";
       resultBatchLabel.textContent = "抽签结果";
       resultBatch.textContent = `第 ${application.round} 轮 · 未中签`;
@@ -837,6 +999,8 @@
     drawOverlay.hidden = true;
     form.reset();
     clearAllErrors();
+    updateDocumentDerived();
+    updateWeightPreview();
     setResultLoading(false);
     fullName.focus({ preventScroll: true });
   }
@@ -853,7 +1017,7 @@
 
     drawingCopyTimers = [
       window.setTimeout(() => {
-        drawCopy.textContent = "正在生成随机序列 · 本轮中签率 68%";
+        drawCopy.textContent = "正在按资格权重生成随机序列";
       }, 460),
       window.setTimeout(() => {
         drawCopy.textContent = "正在写入本机凭证 · 请勿关闭页面";
@@ -862,17 +1026,15 @@
 
     const duration = reduceMotion ? 260 : 1580;
     drawingTimer = window.setTimeout(() => {
-      const application = createApplication(
-        validated.name,
-        validated.normalizedPhone,
-        validated.cityKey
-      );
+      const application = createApplication(validated);
       const saved = persistApplication(application);
       currentApplication = application;
 
-      // Do not leave the raw phone number in the hidden form DOM.
+      // Do not leave raw phone or ID numbers in the hidden form DOM.
       form.reset();
       clearAllErrors();
+      updateDocumentDerived();
+      updateWeightPreview();
       setResultLoading(false);
       renderResult(application, { saved });
       resultView.scrollIntoView({
@@ -887,7 +1049,9 @@
 
   [
     [fullName, "name"],
+    [documentId, "document"],
     [phone, "phone"],
+    [personCategory, "category"],
     [city, "city"],
     [consent, "consent"],
   ].forEach(([element, field]) => {
@@ -899,12 +1063,29 @@
     element.addEventListener("change", clear);
   });
 
+  if (personCategory) {
+    personCategory.addEventListener("input", updateWeightPreview);
+    personCategory.addEventListener("change", updateWeightPreview);
+  }
+
+  if (documentId) {
+    documentId.addEventListener("input", () => {
+      const cleaned = documentId.value.toUpperCase().replace(/[^0-9X]/g, "").slice(0, 18);
+      if (documentId.value !== cleaned) documentId.value = cleaned;
+      updateDocumentDerived();
+      updateWeightPreview();
+    });
+  }
+
   if (phone) {
     phone.addEventListener("input", () => {
       const cleaned = normalizeDigits(phone.value).replace(/[^\d+\-\s]/g, "");
       if (phone.value !== cleaned) phone.value = cleaned;
     });
   }
+
+  updateDocumentDerived();
+  updateWeightPreview();
 
   /* ── Result actions ────────────────────────────────────────── */
   const printButton = $("#printButton");

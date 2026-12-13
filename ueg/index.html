@@ -652,7 +652,7 @@
         <div class="housing-grid">
           <div class="housing-info" data-reveal>
             <p class="housing-display">当地表不再适宜居住，<br>地下城是人类最后的庇护所。</p>
-            <p class="housing-copy">第 73 轮入住登记现已开放。完成登记后，系统将生成抽签序号；中签者获得预分配单元。结果仅保存在本机浏览器。</p>
+            <p class="housing-copy">第 73 轮入住登记现已开放。完成登记后，系统将按身份证核定年龄与人员类别加权抽取；中签者获得预分配单元。结果仅保存在本机浏览器。</p>
 
             <div class="bunker-figure" aria-hidden="true">
               <div class="bf-head">
@@ -751,7 +751,7 @@
 
             <ol class="housing-steps">
               <li><span>01</span><p><strong>身份登记</strong><small>填写姓名、联系方式与意向地下城</small></p></li>
-              <li><span>02</span><p><strong>随机抽号</strong><small>系统生成本轮唯一抽签序号</small></p></li>
+              <li><span>02</span><p><strong>随机抽号</strong><small>按个人资格权重随机抽取结果</small></p></li>
               <li><span>03</span><p><strong>获取结果</strong><small>中签凭证或未中签记录自动保存至本机缓存</small></p></li>
             </ol>
           </div>
@@ -766,16 +766,7 @@
               <div class="form-heading">
                 <p class="card-code">ROUND 73 / 第 73 轮</p>
                 <h3 id="formTitle">登记入住意向</h3>
-                <p>完成登记后，系统将分配抽签序号。本轮采取随机抽取，未中签者不获得入住资格。</p>
-              </div>
-
-              <div class="quota-row" aria-label="本轮中签率百分之六十八，未中签率百分之三十二">
-                <div class="quota-copy">
-                  <span>本轮中签率</span>
-                  <strong>68<em>%</em></strong>
-                </div>
-                <span class="quota-track" aria-hidden="true"><i></i></span>
-                <span class="quota-note">未中签率 32% · 随机抽取</span>
+                <p>本轮基础中签率 58%，个人中签率将按身份证核定年龄与人员类别加权计算。未中签者不获得入住资格。</p>
               </div>
 
               <form id="lotteryForm" novalidate>
@@ -788,10 +779,21 @@
                   <p class="field-error" id="nameError" aria-live="polite"></p>
                 </div>
 
+                <div class="field" data-field="document">
+                  <div class="field-label-row">
+                    <label for="documentId">身份证号</label>
+                    <span>02 / UEG ID</span>
+                  </div>
+                  <input id="documentId" name="documentId" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="18" placeholder="18 位身份证号" aria-describedby="documentHint documentError" required>
+                  <p class="field-hint" id="documentHint">年龄将从号码中自动核定；仅展示前 6 位与后 4 位，原始号码不会保存。</p>
+                  <p class="document-derived" id="documentDerived" hidden></p>
+                  <p class="field-error" id="documentError" aria-live="polite"></p>
+                </div>
+
                 <div class="field" data-field="phone">
                   <div class="field-label-row">
                     <label for="phone">手机号码</label>
-                    <span>02 / MOBILE</span>
+                    <span>03 / MOBILE</span>
                   </div>
                   <div class="phone-control">
                     <span class="phone-prefix">+86</span>
@@ -800,10 +802,29 @@
                   <p class="field-error" id="phoneError" aria-live="polite"></p>
                 </div>
 
+                <div class="field" data-field="category">
+                  <div class="field-label-row">
+                    <label for="personCategory">人员类别</label>
+                    <span>04 / CATEGORY</span>
+                  </div>
+                  <div class="select-control">
+                    <select id="personCategory" name="personCategory" aria-describedby="categoryError" required>
+                      <option value="" selected disabled>请选择人员类别</option>
+                      <option value="civilian" data-bonus="0">民众</option>
+                      <option value="active" data-bonus="4">现役军人 · 中签率 +4%</option>
+                      <option value="veteran" data-bonus="3">退役军人 · 中签率 +3%</option>
+                      <option value="industry" data-bonus="6">工业 / 航天关键岗位 · 中签率 +6%</option>
+                      <option value="special" data-bonus="14">特殊贡献人员 · 中签率 +14%</option>
+                    </select>
+                    <svg aria-hidden="true"><use href="#chevron-down"></use></svg>
+                  </div>
+                  <p class="field-error" id="categoryError" aria-live="polite"></p>
+                </div>
+
                 <div class="field" data-field="city">
                   <div class="field-label-row">
                     <label for="city">意向地下城</label>
-                    <span>03 / SECTOR</span>
+                    <span>05 / SECTOR</span>
                   </div>
                   <div class="select-control">
                     <select id="city" name="city" aria-describedby="cityError" required>
@@ -819,10 +840,23 @@
                   <p class="field-error" id="cityError" aria-live="polite"></p>
                 </div>
 
+                <div class="weight-preview" id="weightPreview">
+                  <div class="weight-preview-head">
+                    <span>个人加权中签率 / EST. PROBABILITY</span>
+                    <strong aria-live="polite"><span id="weightRate">58</span><em>%</em></strong>
+                  </div>
+                  <div class="weight-breakdown">
+                    <span class="weight-chip is-base">基础 58%</span>
+                    <span class="weight-chip" id="weightAge">身份证年龄 &lt;50 <b>+8%</b></span>
+                    <span class="weight-chip" id="weightCategory">人员类别加成 <b id="weightCategoryValue">+0%</b></span>
+                  </div>
+                  <p class="weight-caption">年龄由身份证号自动核定；年龄与人员类别按百分点计入。仅用于虚构抽号演示，不代表现实政策。</p>
+                </div>
+
                 <label class="consent" for="consent">
                   <input id="consent" name="consent" type="checkbox" aria-describedby="consentError" required>
                   <span class="consent-box" aria-hidden="true"><svg><use href="#check"></use></svg></span>
-                  <span>本人确认信息真实有效，并同意用于本轮抽号登记。<em>手机号将以脱敏形式保存。</em></span>
+                  <span>本人确认信息真实有效，并同意用于本轮抽号登记。<em>身份证号与手机号均以脱敏形式保存。</em></span>
                 </label>
                 <p class="field-error consent-error" id="consentError" aria-live="polite"></p>
 
@@ -830,7 +864,7 @@
                   <span>提交并抽取号码</span>
                   <svg aria-hidden="true"><use href="#arrow-right"></use></svg>
                 </button>
-                <p class="form-privacy">概念演示：信息仅在本机处理，不会上传至任何服务器。</p>
+                <p class="form-privacy">概念演示：信息仅在本机处理；资格权重为虚构规则，不代表现实政策。</p>
               </form>
             </div>
 
@@ -876,9 +910,13 @@
               <dl class="result-grid">
                 <div><dt>登记姓名</dt><dd id="resultName">—</dd></div>
                 <div><dt>联系电话</dt><dd id="resultPhone">—</dd></div>
+                <div><dt>证件编号</dt><dd id="resultIdMasked">—</dd></div>
+                <div><dt>人员类别</dt><dd id="resultCategory">—</dd></div>
                 <div><dt id="resultCityLabel">分配地下城</dt><dd id="resultCity">—</dd></div>
                 <div><dt id="resultBatchLabel">入住批次</dt><dd id="resultBatch">—</dd></div>
               </dl>
+
+              <p class="result-weight"><span id="resultProfile">—</span><span>个人加权中签率 <strong id="resultRate">—</strong></span></p>
 
               <div class="denial-panel" id="denialPanel" hidden>
                 <span class="denial-code">RESULT / NOT SELECTED</span>
@@ -886,7 +924,7 @@
                 <div class="denial-grid">
                   <div><span>下一轮登记</span><strong>第 74 轮</strong></div>
                   <div><span>预计开放</span><strong>30 个地球日</strong></div>
-                  <div><span>本轮中签率</span><strong>68%</strong></div>
+                  <div><span>个人中签率</span><strong id="denialRate">—</strong></div>
                 </div>
               </div>
 
@@ -970,7 +1008,7 @@
         </div>
         <div class="footer-legal-copy">
           <p>本站是基于《流浪地球》电影系列世界观创作的非官方、非商业同人概念界面，与电影出品方、版权方及页面中提及的任何品牌均无隶属、授权、赞助或合作关系。</p>
-          <p>页面中的机构、新闻、数据、抽号与入住凭证均为虚构演示，不构成真实政府服务或商业承诺；页面中提及的企业与品牌名称仅作为影迷向的世界观细节，相关商标及标识归各自权利人所有。</p>
+          <p>页面中的机构、新闻、数据、抽号与入住凭证均为虚构演示，不构成真实政府服务或商业承诺；页面中提及的企业与品牌名称仅作为影迷向的世界观细节，相关商标及标识归各自权利人所有。抽号所采用的基础中签率、年龄与人员类别加权规则同样为虚构设定，不代表现实政策或价值判断。</p>
           <p>《明日方舟：终末地》名称、标识及相关素材版权归 HYPERGRYPH 所有，本页仅作非商业同人概念展示。</p>
         </div>
         <button class="footer-legal-link" type="button" data-disclaimer-open aria-haspopup="dialog">阅读完整声明 <span aria-hidden="true">↗</span></button>
@@ -1019,7 +1057,7 @@
       <p class="legal-lead">本页面是基于电影《流浪地球》系列世界观创作的非官方、非商业同人概念界面，不代表任何官方立场。</p>
       <div class="legal-body">
         <p>本站与《流浪地球》系列电影的出品方、版权方，以及页面中提及的所有企业、品牌与作品不存在隶属、授权、赞助、代言或合作关系。相关影视名称、角色、商标、标识及其他知识产权归各自权利人所有。</p>
-        <p>页面中的联合政府机构、新闻、任务数据、地下城抽号、入住资格与凭证编号均为虚构演示，不构成真实政府服务、商业承诺、保险保障或抽签依据，请勿用于任何实际用途。</p>
+        <p>页面中的联合政府机构、新闻、任务数据、地下城抽号、入住资格与凭证编号均为虚构演示，不构成真实政府服务、商业承诺、保险保障或抽签依据，请勿用于任何实际用途。页面中的年龄与人员类别加权规则同样为虚构设定，不构成对任何群体或人员的现实评价或政策建议。</p>
         <p>页面中的联动品牌线索仅作为影迷向的世界观细节出现，不表示任何品牌对本页面的认可或背书，也不构成对相关商品、服务或活动的介绍。如权利人认为展示方式不妥，设计者将在合理范围内调整或移除相关内容。</p>
         <p>《明日方舟：终末地》的名称、标识及相关素材版权归 HYPERGRYPH 所有，本页仅在非商业同人概念语境中作识别性展示。</p>
         <p>抽号演示仅在浏览器本地处理登记信息。手机号以脱敏形式展示与保存，清除浏览器数据即可删除本机记录。</p>
