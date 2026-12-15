@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>每日一案 Daily Case · JustALab</title>
+    <meta name="description" content="每日一案：每天一桩逻辑推理小案子。读证词、填排除表，用逻辑找出唯一真相。每日零点更新，支持往期案卷、计时、误判统计、提示与分享，免费网页小游戏，无需注册。">
+    <meta name="keywords" content="每日一案,Daily Case,逻辑推理,逻辑网格,爱因斯坦谜题,每日谜题,推理游戏,网页小游戏,JustALab">
+    <meta name="theme-color" content="#f3efe4">
+    <meta name="color-scheme" content="light">
+    <link rel="canonical" href="https://lab.justpureh2o.cn/daily-case/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JustALab">
+    <meta property="og:title" content="每日一案 Daily Case · JustALab">
+    <meta property="og:description" content="每天一桩逻辑推理小案子：读证词、填排除表，用逻辑找出唯一真相。每日零点更新，可补做往期案卷。">
+    <meta property="og:url" content="https://lab.justpureh2o.cn/daily-case/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="每日一案 Daily Case · JustALab">
+    <meta name="twitter:description" content="每天一桩逻辑推理小案子：读证词、填排除表，用逻辑找出唯一真相。每日零点更新，可补做往期案卷。">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css">
+    <script defer src="cases.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="top wrap">
+    <a class="brand" href="../">JustALab<span>.</span></a>
+    <nav class="topnav" aria-label="导航">
+        <a href="../">实验</a>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <button id="sound" class="sound-btn" type="button" aria-pressed="true" title="切换音效">音效 开</button>
+    </nav>
+</header>
+
+<main id="main" class="wrap">
+    <section class="head">
+        <div class="head-main">
+            <p class="kicker">DAILY DEDUCTION <span>/</span> DAILY CASE</p>
+            <h1>每日一案<span class="dot">。</span></h1>
+            <p class="lede">每天一桩小案子，几条证词，一张排除表。零点换新，不用注册；<br class="wide-only">把线索一条条划进表格，圈出唯一的真相。</p>
+        </div>
+        <div class="head-meta" aria-hidden="true">
+            <div class="daily-stamp">
+                <span>ONE CASE A DAY</span>
+                <strong>一案</strong>
+                <small>每日零点 · 新案卷</small>
+            </div>
+            <div class="tally-bars">
+                <i>✗</i><i>✗</i><i>✓</i><i>✗</i><i>✓</i><i>?</i>
+            </div>
+        </div>
+    </section>
+
+    <section class="game" aria-label="每日一案">
+        <div class="stage-card">
+            <header class="stage-head case-head">
+                <div class="case-head-main">
+                    <p class="case-line">
+                        <span id="case-date">2026 年 12 月 15 日</span>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <span id="case-weekday">周二</span>
+                    </p>
+                    <div class="case-title-row">
+                        <h2 id="case-title">午夜剧场的黄铜怀表</h2>
+                        <span class="tier" id="case-tag">今日案卷</span>
+                    </div>
+                    <p class="case-no-line">档案编号 <b id="case-no">No. 0349</b><span class="case-step" id="case-meta">标准 · 7 条证词</span></p>
+                </div>
+                <div class="stage-nav">
+                    <button id="prev-case" class="icon-btn" type="button" aria-label="上一天的案卷" title="上一天的案卷">←</button>
+                    <button id="next-case" class="icon-btn" type="button" aria-label="下一天的案卷" title="下一天的案卷">→</button>
+                </div>
+            </header>
+
+            <div class="desk-shell" id="case-shell">
+                <div class="board-deco board-deco--tl" aria-hidden="true"></div>
+                <div class="board-deco board-deco--br" aria-hidden="true"></div>
+
+                <article class="dossier">
+                    <div class="dossier-tab" aria-hidden="true">CASE FILE</div>
+
+                    <header class="dossier-top">
+                        <p class="dossier-kicker" id="case-kicker">THEATRE / 后台失物</p>
+                        <p class="case-intro" id="case-intro"></p>
+                    </header>
+
+                    <div class="question-box">
+                        <span class="question-mark" aria-hidden="true">?</span>
+                        <div>
+                            <span class="question-label">待解问题 / QUESTION</span>
+                            <p class="question-text" id="case-question"></p>
+                        </div>
+                    </div>
+
+                    <section class="evidence" aria-labelledby="evidence-title">
+                        <div class="evidence-head">
+                            <h3 id="evidence-title">证词与线索</h3>
+                            <small id="evidence-count">7 条</small>
+                        </div>
+                        <ol id="clue-list" class="clue-list"></ol>
+                    </section>
+
+                    <section class="grid-section" aria-labelledby="grid-title">
+                        <div class="grid-head">
+                            <div class="grid-head-text">
+                                <h3 id="grid-title">排除表</h3>
+                                <small>点击格子：<i class="mark-sample mark-x">✗</i> 排除 → <i class="mark-sample mark-o">✓</i> 确认 → 清空</small>
+                            </div>
+                            <button id="autocross" class="toggle-chip" type="button" aria-pressed="true" title="确认一格后，自动划掉同一张表里同行同列的格子">自动排除 <b>开</b></button>
+                        </div>
+                        <div id="grids" class="grids"></div>
+                    </section>
+
+                    <p class="dossier-foot">每张表里，每个人只对应一个选项。先打叉排除，再给确定的组合打勾；不确定时可以随时撤销。</p>
+                </article>
+
+                <div id="overlay" class="overlay" hidden>
+                    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+                        <p class="over-kicker" id="overlay-kicker">CASE CLOSED</p>
+                        <h2 id="overlay-title">案子结了</h2>
+                        <p class="over-copy" id="overlay-copy"></p>
+                        <span class="over-tags" id="overlay-tags"></span>
+                        <div class="over-actions" id="overlay-actions"></div>
+                    </div>
+                    <div class="sparks" id="sparks" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            <footer class="stage-foot">
+                <p class="level-note">每天零点更新案卷；同一天内所有人面对的是同一桩案子与同一组证词。</p>
+                <div class="legend" aria-label="图例">
+                    <span><i class="legend-mark legend-mark--x">✗</i>排除</span>
+                    <span><i class="legend-mark legend-mark--o">✓</i>确认</span>
+                    <span class="legend-tip">同一行 / 列只留一个 ✓</span>
+                </div>
+            </footer>
+        </div>
+
+        <aside class="side">
+            <section class="objective progress-card" aria-label="调查进度">
+                <div class="objective-head">
+                    <div>
+                        <span class="eyebrow">INVESTIGATION / 调查进度</span>
+                        <strong id="case-status-text">调查中</strong>
+                    </div>
+                    <span class="objective-badge" id="case-status-pill">进行中</span>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat stat--time">
+                        <span>用时</span>
+                        <strong id="stat-time">00:00</strong>
+                    </div>
+                    <div class="stat">
+                        <span>误判</span>
+                        <strong id="stat-mistakes">0</strong>
+                    </div>
+                    <div class="stat">
+                        <span>提示</span>
+                        <strong id="stat-hints">0</strong>
+                    </div>
+                    <div class="stat">
+                        <span>连胜</span>
+                        <strong id="stat-streak">0 天</strong>
+                    </div>
+                </div>
+                <div class="progress-sub">
+                    <span id="stat-solved">已结案 0 件</span>
+                    <span id="stat-best">最佳 --</span>
+                </div>
+            </section>
+
+            <section class="answer-card" aria-labelledby="answer-title">
+                <div class="section-head">
+                    <h2 id="answer-title">结案陈词</h2>
+                    <span class="section-meta" id="answer-meta">选一个人</span>
+                </div>
+                <p class="answer-question" id="answer-question"></p>
+                <div id="answer-options" class="answer-options" role="group" aria-label="选择你认为的当事人"></div>
+                <button id="submit-answer" class="btn btn--ink answer-submit" type="button" disabled>提交答案</button>
+                <p class="answer-feedback" id="answer-feedback" role="status" aria-live="polite"></p>
+                <div id="solved-actions" class="solved-actions" hidden>
+                    <p class="verdict" id="verdict-text"></p>
+                    <button id="share" class="btn btn--accent" type="button">分享战绩</button>
+                </div>
+            </section>
+
+            <div class="controls case-controls">
+                <button id="undo" class="btn" type="button">撤销 <kbd>U</kbd></button>
+                <button id="clear" class="btn" type="button">清空 <kbd>R</kbd></button>
+                <button id="hint" class="btn btn--accent" type="button">提示 <kbd>H</kbd></button>
+                <button id="check" class="btn" type="button">检查 <kbd>V</kbd></button>
+            </div>
+
+            <section class="rules" aria-labelledby="rules-title">
+                <h2 id="rules-title">调查手册</h2>
+                <ol>
+                    <li>每张排除表里，<strong>每个人只对应一个选项</strong>，每个选项也只属于一个人。</li>
+                    <li>点击格子循环切换：<strong>✗ 排除 → ✓ 确认 → 清空</strong>。开启“自动排除”后，打勾会自动划掉同行同列。</li>
+                    <li>把所有证词翻译成排除或确认；表格填满之前，也可以直接提交你认定的当事人。</li>
+                    <li>“检查”会标出与真相矛盾的 ✓；“提示”会替你确认一格，但会计入提示次数。</li>
+                    <li>每天零点换新案卷，往期案卷可以随时补做；进度与用时保存在本机。</li>
+                </ol>
+                <p class="mini-tip">小技巧：先找直接给出“谁—什么”的证词，再用“不是”“比……早 / 晚”以及“……的人”把其余格子划掉。多个条件指向同一格时，答案就确定了。</p>
+            </section>
+        </aside>
+    </section>
+
+    <section class="archive-section" aria-labelledby="archive-title">
+        <div class="levels-head">
+            <div>
+                <p class="kicker">PAST CASE FILES</p>
+                <h2 id="archive-title">往期案卷</h2>
+            </div>
+            <div class="levels-head-actions">
+                <button id="random-case" class="btn btn--ghost" type="button">随机旧案 <span aria-hidden="true">✦</span></button>
+                <button id="today-case" class="btn btn--ghost" type="button">回到今日</button>
+            </div>
+        </div>
+        <div id="archive" class="archive" role="group" aria-label="选择往期案卷"></div>
+    </section>
+</main>
+
+<footer class="foot wrap">
+    <span>© 2026 JustALab</span>
+    <span>DAILY CASE <em>/</em> 每日一案 <em>/</em> 本地生成 · 无需联网</span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

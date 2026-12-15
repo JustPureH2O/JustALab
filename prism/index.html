@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>棱镜 Prism · JustALab</title>
+    <meta name="description" content="棱镜 Prism：转动镜面与棱镜，让红、绿、蓝光束反射、分光、合色，点亮指定颜色的目标灯。12 个关卡，内置 BFS 求解器、提示、自动演示与自定义残局编辑器，免费网页小游戏，无需注册。">
+    <meta name="keywords" content="棱镜,Prism,光学解谜,光束反射,分光,RGB混色,网页小游戏,求解器,BFS,关卡编辑器,JustALab">
+    <meta name="theme-color" content="#f3efe4">
+    <meta name="color-scheme" content="light">
+    <link rel="canonical" href="https://lab.justpureh2o.cn/prism/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JustALab">
+    <meta property="og:title" content="棱镜 Prism · JustALab">
+    <meta property="og:description" content="转动镜面与棱镜，让红、绿、蓝光束在暗室里反射、分光、相遇，点亮每一盏指定颜色的灯。内置 BFS 求解器与自定义残局编辑器。">
+    <meta property="og:url" content="https://lab.justpureh2o.cn/prism/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="棱镜 Prism · JustALab">
+    <meta name="twitter:description" content="转动镜面与棱镜，让红、绿、蓝光束反射、分光、相遇，点亮每一盏指定颜色的灯。内置 BFS 求解器与自定义残局编辑器。">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css">
+    <script defer src="engine.js"></script>
+    <script defer src="levels.js"></script>
+    <script defer src="renderer.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="top wrap">
+    <a class="brand" href="../">JustALab<span>.</span></a>
+    <nav class="topnav" aria-label="导航">
+        <a href="../">实验</a>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <button id="sound" class="sound-btn" type="button" aria-pressed="true" title="切换音效">音效 开</button>
+    </nav>
+</header>
+
+<main id="main" class="wrap">
+    <section class="head">
+        <div class="head-main">
+            <p class="kicker">OPTICAL PUZZLE <span>/</span> PRISM</p>
+            <h1>棱镜<span class="dot">。</span></h1>
+            <p class="lede">转动镜面与棱镜，让红、绿、蓝三束光在暗室里拐弯、分岔、相遇，<br class="wide-only">点亮每一盏指定颜色的灯。</p>
+        </div>
+        <div class="head-meta" aria-hidden="true">
+            <div class="spectrum-stamp">
+                <span>ADDITIVE LIGHT</span>
+                <strong>RGB</strong>
+                <small>红 · 绿 · 蓝 · 加色混合</small>
+            </div>
+            <div class="beam-bars">
+                <i style="--c:#ff4a52"></i>
+                <i style="--c:#3cff5c"></i>
+                <i style="--c:#4058ff"></i>
+                <i style="--c:#ffd24d"></i>
+                <i style="--c:#ff7ce0"></i>
+                <i style="--c:#6ff0ff"></i>
+            </div>
+        </div>
+    </section>
+
+    <section class="game" aria-label="游戏">
+        <div class="stage-card">
+            <header class="stage-head">
+                <div class="stage-title">
+                    <span class="stage-num" id="level-index">01</span>
+                    <div>
+                        <div class="stage-name-row">
+                            <h2 id="level-name">初光</h2>
+                            <span class="tier" id="level-tier">入门</span>
+                        </div>
+                        <p><span id="level-size">4 × 4 · 红</span><span class="stage-step" id="stage-moves">0 / 1 次</span></p>
+                    </div>
+                </div>
+                <div class="stage-nav">
+                    <button id="prev" class="icon-btn" type="button" aria-label="上一关" title="上一关">←</button>
+                    <button id="next" class="icon-btn" type="button" aria-label="下一关" title="下一关">→</button>
+                </div>
+            </header>
+
+            <div class="board-shell" id="board-shell">
+                <div class="board-deco board-deco--tl" aria-hidden="true"></div>
+                <div class="board-deco board-deco--br" aria-hidden="true"></div>
+                <div class="board-frame">
+                    <canvas id="board" class="board-canvas" tabindex="0" role="application" aria-label="棱镜解谜棋盘：点击可旋转的镜面或棱镜来改变光路。也可以聚焦后用方向键移动光标，按空格或回车旋转元件。"></canvas>
+                    <div id="overlay" class="overlay" hidden>
+                        <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+                            <p class="over-kicker" id="overlay-kicker">CIRCUIT CLOSED</p>
+                            <h2 id="overlay-title">光路贯通</h2>
+                            <p class="over-copy" id="overlay-copy"></p>
+                            <span class="over-tags" id="overlay-tags"></span>
+                            <div class="over-actions" id="overlay-actions"></div>
+                        </div>
+                        <div class="sparks" id="sparks" aria-hidden="true"></div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="stage-foot">
+                <p class="level-note" id="level-note">镜面会把光拐向另一条边。点击镜面，让红光爬进灯笼。</p>
+                <div class="legend" aria-label="图例">
+                    <span><i class="legend-dot legend-dot--source"></i>光源</span>
+                    <span><i class="legend-dot legend-dot--target"></i>目标灯</span>
+                    <span><i class="legend-dot legend-dot--rot"></i>可旋转</span>
+                    <span class="legend-tip" id="hover-tip">点击镜面或棱镜旋转</span>
+                </div>
+            </footer>
+        </div>
+
+        <aside class="side">
+            <section class="objective" aria-label="目标与旋转次数">
+                <div class="objective-head">
+                    <div>
+                        <span class="eyebrow">LIGHT THE LAMPS / 点亮目标</span>
+                        <strong id="objective-summary">点亮 1 盏灯</strong>
+                    </div>
+                    <span class="objective-badge" id="objective-badge">1 / 1</span>
+                </div>
+                <ul class="target-list" id="target-list" aria-live="polite"></ul>
+                <div class="move-counter">
+                    <div class="move-numbers">
+                        <span>旋转次数</span>
+                        <strong><b id="moves-used">0</b><em>/</em><span id="par-value">1</span></strong>
+                    </div>
+                    <div class="move-bar" aria-hidden="true"><i id="moves-bar"></i></div>
+                    <div class="move-sub">
+                        <span id="moves-left">最少 1 次旋转</span>
+                        <span id="best-chip">最佳 --</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="controls">
+                <button id="undo" class="btn" type="button">撤销 <kbd>U</kbd></button>
+                <button id="reset" class="btn" type="button">重来 <kbd>R</kbd></button>
+                <button id="hint" class="btn btn--accent" type="button">提示 <kbd>H</kbd></button>
+            </div>
+
+            <section class="solver-card" aria-labelledby="solver-title">
+                <div class="section-head">
+                    <h2 id="solver-title">求解器</h2>
+                    <span class="status-pill" id="solver-state" aria-live="polite">就绪</span>
+                </div>
+                <p class="solver-note" id="solver-note">BFS 会从当前朝向搜索一条最少旋转次数的解。</p>
+                <div class="solution" id="solution" hidden></div>
+                <div class="solver-actions">
+                    <button id="solve" class="btn btn--ink" type="button">计算最少解 <kbd>S</kbd></button>
+                    <button id="demo" class="btn btn--ghost" type="button" disabled>演示</button>
+                </div>
+                <details class="algo">
+                    <summary>它怎么算？</summary>
+                    <p>把每个可旋转元件的朝向编码成混合进制状态，用 BFS 逐个尝试“顺时针点一次”。每次旋转后用三通道位掩码（红 1、绿 2、蓝 4）模拟光束：镜面反射、棱镜分光、滤光片截色、目标灯按位或累积颜色。因为颜色掩码只增不减，即使光路成环也一定会停下。</p>
+                </details>
+            </section>
+
+            <section class="rules" aria-labelledby="rules-title">
+                <h2 id="rules-title">怎么玩</h2>
+                <ol>
+                    <li>点击可旋转的镜面或棱镜：镜面翻转 90°，棱镜顺时针转 90°。</li>
+                    <li>镜面把光折向垂直方向；一束光可以转很多次弯。</li>
+                    <li>白光进入棱镜后分光：红向左转、绿直行、蓝向右转，整个扇面跟着棱镜朝向一起转。</li>
+                    <li>颜色按加色混合：红 + 绿 = 黄，红 + 蓝 = 品红，绿 + 蓝 = 青，三色齐 = 白。多束光可以汇入同一盏灯。</li>
+                    <li>目标灯必须收到<strong>恰好</strong>所需的颜色，多了、少了都不算。带圆点的固定元件不能旋转；滤光片只放行一种原色。</li>
+                </ol>
+                <div class="prism-diagram" aria-hidden="true">
+                    <svg viewBox="0 0 268 84" role="presentation">
+                        <rect x="0" y="0" width="268" height="84" rx="10" fill="#0c121c"/>
+                        <g stroke="rgba(243,239,228,.08)" stroke-width="1">
+                            <path d="M0 28h268M0 56h268M67 0v84M134 0v84M201 0v84"/>
+                        </g>
+                        <path d="M12 42H96" stroke="rgba(255,255,255,.9)" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M12 42H96" stroke="rgba(255,255,255,.25)" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M114 18L148 64H80Z" fill="rgba(180,215,255,.08)" stroke="url(#prismEdge)" stroke-width="2.4" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="prismEdge" x1="80" y1="0" x2="148" y2="0" gradientUnits="userSpaceOnUse">
+                                <stop offset="0" stop-color="#ff6b79"/>
+                                <stop offset=".5" stop-color="#74f0a2"/>
+                                <stop offset="1" stop-color="#769cff"/>
+                            </linearGradient>
+                        </defs>
+                        <g fill="none" stroke-width="2" stroke-linecap="round">
+                            <path d="M112 34V15" stroke="#ff5a66"/>
+                            <path d="M126 44H250" stroke="#4fe08a"/>
+                            <path d="M116 54V74" stroke="#5f8cff"/>
+                        </g>
+                        <g stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M106 20l6-7 6 7" stroke="#ff5a66"/>
+                            <path d="M244 38l7 6-7 6" stroke="#4fe08a"/>
+                            <path d="M110 68l6 7 6-7" stroke="#5f8cff"/>
+                        </g>
+                        <g font-family="SFMono-Regular, Consolas, monospace" font-size="9" font-weight="600">
+                            <text x="128" y="20" fill="#ff8b94">红 · 左转</text>
+                            <text x="160" y="34" fill="#7ff0aa" text-anchor="middle">绿 · 直行</text>
+                            <text x="128" y="77" fill="#8ca9ff">蓝 · 右转</text>
+                            <text x="20" y="34" fill="rgba(243,239,228,.55)">白光</text>
+                            <text x="114" y="52" fill="rgba(243,239,228,.5)" text-anchor="middle">棱镜</text>
+                        </g>
+                    </svg>
+                </div>
+                <p class="mini-tip">悬停元件可以查看它的属性。键盘聚焦棋盘后，用方向键移动光标、空格或回车旋转；卡住时按 H 指出下一步，按 S 查看最少解并演示。</p>
+            </section>
+        </aside>
+    </section>
+
+    <section class="levels-section" aria-labelledby="levels-title">
+        <div class="levels-head">
+            <div>
+                <p class="kicker">CHOOSE A BEAM PATH</p>
+                <h2 id="levels-title">光路</h2>
+            </div>
+            <div class="levels-head-actions">
+                <button id="custom" class="btn btn--ghost" type="button">自定义残局 <span aria-hidden="true">✎</span></button>
+            </div>
+        </div>
+        <div id="levels" class="levels" role="group" aria-label="选择关卡"></div>
+    </section>
+</main>
+
+<footer class="foot wrap">
+    <span>© 2026 JustALab</span>
+    <span>PRISM <em>/</em> 光学解谜 <em>/</em> 本地求解 · 无需联网</span>
+</footer>
+
+<div id="editor" class="editor" hidden>
+    <div class="editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" aria-describedby="editor-tip">
+        <header class="editor-head">
+            <div>
+                <p class="kicker">CIRCUIT LAB <span>/</span> CUSTOM</p>
+                <h2 id="editor-title">自定义残局</h2>
+            </div>
+            <button id="editor-close" class="icon-btn" type="button" aria-label="关闭编辑器" title="关闭">×</button>
+        </header>
+
+        <div class="editor-body">
+            <div class="editor-board-col">
+                <div class="editor-board-shell">
+                    <canvas id="editor-board" class="board-canvas editor-board" tabindex="0" role="application" aria-label="自定义残局绘制区：选择右侧元件后点击或拖动绘制，右键清除，光束会实时模拟。"></canvas>
+                </div>
+                <p class="editor-tip" id="editor-tip">选择右侧元件，在画布上点击或按住拖动放置；右键或选择“清除”可以擦掉。光束会实时模拟，搭好后点“验证并开始”让求解器确认有解。</p>
+            </div>
+
+            <aside class="editor-side">
+                <section class="editor-section">
+                    <div class="editor-label"><span>画布尺寸</span><small>4 – 9 方形</small></div>
+                    <div id="editor-sizes" class="editor-size-presets" role="group" aria-label="画布边长"></div>
+                </section>
+
+                <section class="editor-section">
+                    <div class="editor-label"><span>元件</span><small>点击画布放置</small></div>
+                    <div id="editor-kinds" class="editor-kinds" role="group" aria-label="选择要放置的元件"></div>
+                </section>
+
+                <section class="editor-section" id="editor-props-section">
+                    <div class="editor-label"><span id="editor-prop-title">元件属性</span><small id="editor-prop-hint"></small></div>
+                    <div id="editor-props" class="editor-props"></div>
+                </section>
+
+                <div id="editor-stats" class="editor-stats"></div>
+                <p id="editor-status" class="editor-status" role="status" aria-live="polite">先放一个光源和一盏目标灯，再让求解器验算一下。</p>
+
+                <div class="editor-actions">
+                    <button id="editor-clear" class="btn" type="button">清空</button>
+                    <button id="editor-sample" class="btn" type="button">载入示例</button>
+                </div>
+                <div class="editor-actions editor-actions--primary">
+                    <button id="editor-cancel" class="btn" type="button">取消</button>
+                    <button id="editor-start" class="btn btn--ink" type="button">验证并开始</button>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

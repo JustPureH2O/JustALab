@@ -403,6 +403,24 @@ a {
     background-size: auto 82%;
 }
 
+/* Prism — prism fan, beams and dark optical bench. */
+.visual--prism {
+    background-color: #0b111b;
+    background-image: url("assets/prism-cover.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
+/* Daily Case — case file, logic grid and a question mark. */
+.visual--daily {
+    background-color: #151b1d;
+    background-image: url("assets/daily-case-cover.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
 /* UEG Portal — a small orbital cutaway that echoes the concept site. */
 .visual--ueg {
     background-color: #09120f;
