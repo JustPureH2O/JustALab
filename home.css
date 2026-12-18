@@ -412,6 +412,15 @@ a {
     background-size: cover;
 }
 
+/* Rotation Lab — gimbal rings and the locked vertical axis. */
+.visual--rotation {
+    background-color: #111813;
+    background-image: url("assets/rotation-cover.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
 /* Daily Case — case file, logic grid and a question mark. */
 .visual--daily {
     background-color: #151b1d;
