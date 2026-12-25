@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 100" preserveAspectRatio="xMidYMid slice">
+    <defs>
+        <pattern id="rgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M20 0H0v20" fill="none" stroke="#f3efe4" stroke-opacity=".055"/>
+        </pattern>
+        <radialGradient id="rglow" cx="52%" cy="52%" r="52%">
+            <stop offset="0" stop-color="#ffc66d" stop-opacity=".18"/>
+            <stop offset=".55" stop-color="#ffc66d" stop-opacity=".045"/>
+            <stop offset="1" stop-color="#ffc66d" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="rglowB" cx="18%" cy="30%" r="42%">
+            <stop offset="0" stop-color="#76aaff" stop-opacity=".14"/>
+            <stop offset="1" stop-color="#76aaff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="rglowG" cx="86%" cy="78%" r="42%">
+            <stop offset="0" stop-color="#7fd696" stop-opacity=".13"/>
+            <stop offset="1" stop-color="#7fd696" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+    <rect width="260" height="100" fill="#111813"/>
+    <rect width="260" height="100" fill="url(#rgrid)"/>
+    <rect width="260" height="100" fill="url(#rglow)"/>
+    <rect width="260" height="100" fill="url(#rglowB)"/>
+    <rect width="260" height="100" fill="url(#rglowG)"/>
+
+    <!-- shared vertical axis -->
+    <path d="M130 13V87" fill="none" stroke="#ffc66d" stroke-width="1.1" stroke-dasharray="2 3.4" stroke-linecap="round"/>
+    <path d="M126.5 18L130 11l3.5 7M126.5 82l3.5 7 3.5-7" fill="none" stroke="#ffc66d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- gimbal rings -->
+    <g fill="none" stroke-linecap="round">
+        <ellipse cx="130" cy="52" rx="62" ry="22" stroke="#7fd696" stroke-width="3.8" transform="rotate(-4 130 52)"/>
+        <ellipse cx="130" cy="52" rx="40" ry="14" stroke="#76aaff" stroke-width="3.2" transform="rotate(-4 130 52)"/>
+        <ellipse cx="130" cy="52" rx="21" ry="47" stroke="#ff776c" stroke-width="3.2" transform="rotate(9 130 52)"/>
+    </g>
+    <circle cx="190" cy="49" r="3.2" fill="#fff2d8" stroke="#111813" stroke-width="1.4"/>
+    <circle cx="167" cy="63" r="2.1" fill="#76aaff" stroke="#111813" stroke-width="1.1"/>
+    <circle cx="149" cy="10" r="2.7" fill="#fff2d8" stroke="#111813" stroke-width="1.2"/>
+    <circle cx="130" cy="52" r="4" fill="#111813" stroke="#ffc66d" stroke-width="1.5"/>
+    <circle cx="130" cy="52" r="1.5" fill="#ffc66d"/>
+
+    <!-- labels kept inside the crop-safe centre -->
+    <g font-family="ui-monospace, 'Cascadia Code', Consolas, monospace">
+        <text x="24" y="17" fill="#f3efe4" fill-opacity=".62" font-size="6.4" letter-spacing="1">ROTATION LAB</text>
+        <text x="236" y="17" text-anchor="end" fill="#ffc66d" font-size="7.2">β = 90°</text>
+        <rect x="186" y="25" width="50" height="14.5" fill="#111813" fill-opacity=".82" stroke="#ffc66d" stroke-opacity=".45"/>
+        <text x="211" y="35" text-anchor="middle" fill="#ffc66d" font-size="6.8">Y ≡ Z</text>
+        <text x="24" y="87" fill="#ffc66d" font-size="7.4" font-weight="700" letter-spacing="1">YAW ∥ ROLL</text>
+        <text x="236" y="87" text-anchor="end" fill="#f3efe4" fill-opacity=".58" font-size="6.4">q ~ −q · det R = +1</text>
+    </g>
+</svg>

@@ -1,0 +1,70 @@
+{
+  "sampleRate": 24000,
+  "generatedBy": "sound-lab/tools/make-samples.mjs",
+  "samples": [
+    {
+      "id": "morning-etude",
+      "file": "morning-etude.wav",
+      "title": "晨光练习曲",
+      "en": "MORNING ETUDE",
+      "desc": "C 大调分解和弦托着一条歌唱旋律，100 BPM，适合第一次看清旋律与伴奏怎样分层下落。",
+      "tags": [
+        "原创",
+        "旋律 + 分解和弦",
+        "100 BPM"
+      ],
+      "accent": "#ffc66d",
+      "bpm": 100,
+      "duration": 21.2,
+      "noteCount": 103
+    },
+    {
+      "id": "twinkle",
+      "file": "twinkle.wav",
+      "title": "小星星",
+      "en": "TWINKLE TWINKLE",
+      "desc": "人人都认识的完整传统旋律，配上根音、三度与五度的左手和弦。32 键折返后依然完整可弹。",
+      "tags": [
+        "传统旋律",
+        "32 键友好",
+        "120 BPM"
+      ],
+      "accent": "#8be29b",
+      "bpm": 120,
+      "duration": 25.6,
+      "noteCount": 114
+    },
+    {
+      "id": "dusk-canon",
+      "file": "dusk-canon.wav",
+      "title": "暮色卡农",
+      "en": "DUSK CANON",
+      "desc": "D–A–Bm–F♯m–G–D–G–A 的经典和声走向，原创旋律与八分音符琶音交织，96 BPM。",
+      "tags": [
+        "原创",
+        "多声部",
+        "96 BPM"
+      ],
+      "accent": "#72abff",
+      "bpm": 96,
+      "duration": 22.2,
+      "noteCount": 91
+    },
+    {
+      "id": "neon-quarters",
+      "file": "neon-quarters.wav",
+      "title": "霓虹四分音",
+      "en": "NEON QUARTERS",
+      "desc": "按 25 与 50 音分推进的微分音练习曲。切到 256 / 512 键，听那些落在黑白键缝隙里的音。",
+      "tags": [
+        "原创",
+        "微分音",
+        "100 BPM"
+      ],
+      "accent": "#e36fc9",
+      "bpm": 100,
+      "duration": 21.4,
+      "noteCount": 47
+    }
+  ]
+}

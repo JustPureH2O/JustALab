@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>声音实验室 Sound Lab · 把音频拆成下落的琴键 | JustALab</title>
+    <meta name="description" content="声音实验室：上传一段音频或挑选内置示例，自动扒谱并改写成 32、64、128、256、512 键钢琴上的演奏。色块随音高落下，在琴键上亮起，全部在本机浏览器完成。">
+    <meta name="keywords" content="声音实验室,Sound Lab,音频转钢琴,扒谱,自动记谱,钢琴可视化,下落音符,32键,64键,128键,256键,512键,微分音,音频分析,Web Audio,JustALab">
+    <meta name="author" content="JustPureH2O">
+    <meta name="theme-color" content="#f3efe4">
+    <meta name="color-scheme" content="light">
+    <link rel="canonical" href="https://lab.justpureh2o.cn/sound-lab/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JustALab">
+    <meta property="og:title" content="声音实验室 Sound Lab · 把音频拆成下落的琴键">
+    <meta property="og:description" content="上传音频或使用示例，自动扒谱并变成 32 / 64 / 128 / 256 / 512 键钢琴上的演奏。色块下落，琴键亮起，在本机就能完成。">
+    <meta property="og:url" content="https://lab.justpureh2o.cn/sound-lab/">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:image" content="https://lab.justpureh2o.cn/assets/og-cover.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="声音实验室 Sound Lab · 把音频拆成下落的琴键">
+    <meta name="twitter:description" content="上传一段音频，听它被拆成五架钢琴上的一场色块雨。">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css">
+    <script defer src="bundle.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="top wrap">
+    <a class="brand" href="../">JustALab<span>.</span></a>
+    <nav class="topnav" aria-label="导航">
+        <a href="../">实验</a>
+        <a href="#notes">原理札记</a>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+</header>
+
+<main id="main">
+    <!-- ── Hero ─────────────────────────────────────────────────────────── -->
+    <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <p class="kicker">SOUND LAB <span>/</span> 声音实验室</p>
+            <h1 id="hero-title">把一首歌，<br><em>拆成</em>下落的琴键。</h1>
+            <p class="lede">上传一段音频，或挑一首内置示例。声音实验室会听出其中的音高与节奏，再把它改写成五架不同规模的钢琴上的演奏——色块从暗处落下，在琴键上亮起。</p>
+            <ul class="hero-facts" aria-label="实验室特点">
+                <li><strong>5</strong><span>架钢琴 · 32 到 512 键</span></li>
+                <li><strong>0</strong><span>上传云端 · 全部本机分析</span></li>
+                <li><strong>25¢</strong><span>微分音分辨率</span></li>
+            </ul>
+            <div class="hero-links" role="group" aria-label="开始实验">
+                <a class="hero-link hero-link--primary" href="#lab"><span>进入工作台</span><span aria-hidden="true">↓</span></a>
+                <button class="hero-link" id="heroSampleBtn" type="button"><span aria-hidden="true">▶</span><span>直接听一段示例</span></button>
+            </div>
+        </div>
+
+        <figure class="hero-art">
+            <div class="hero-frame">
+                <svg viewBox="0 0 480 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+                    <title id="heroArtTitle">声音实验室示意图</title>
+                    <desc id="heroArtDesc">彩色色块从上方落向钢琴键盘，四个琴键被点亮，顶部写着 SOUND LAB 与 512 KEYS。</desc>
+                    <defs>
+                        <pattern id="hg" width="28" height="28" patternUnits="userSpaceOnUse">
+                            <path d="M28 0H0v28" fill="none" stroke="#f3efe4" stroke-opacity=".05"/>
+                        </pattern>
+                        <radialGradient id="hgw" cx="78%" cy="18%" r="60%">
+                            <stop offset="0" stop-color="#ffc66d" stop-opacity=".17"/>
+                            <stop offset=".55" stop-color="#ffc66d" stop-opacity=".035"/>
+                            <stop offset="1" stop-color="#ffc66d" stop-opacity="0"/>
+                        </radialGradient>
+                        <radialGradient id="hgc" cx="8%" cy="80%" r="55%">
+                            <stop offset="0" stop-color="#5d9dff" stop-opacity=".15"/>
+                            <stop offset="1" stop-color="#5d9dff" stop-opacity="0"/>
+                        </radialGradient>
+                        <linearGradient id="hfade" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#0b1110"/>
+                            <stop offset=".5" stop-color="#0b1110" stop-opacity=".68"/>
+                            <stop offset="1" stop-color="#0b1110" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="hwhite" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#f7f2e7"/>
+                            <stop offset=".62" stop-color="#e5dece"/>
+                            <stop offset=".94" stop-color="#cfc6b3"/>
+                            <stop offset="1" stop-color="#b3a993"/>
+                        </linearGradient>
+                        <linearGradient id="khCoral" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9588"/><stop offset="1" stop-color="#ff6f61"/></linearGradient>
+                        <linearGradient id="khGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aebaa"/><stop offset="1" stop-color="#6ddc8d"/></linearGradient>
+                        <linearGradient id="khPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79aff"/><stop offset="1" stop-color="#b57bff"/></linearGradient>
+                        <linearGradient id="khOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa778"/><stop offset="1" stop-color="#ff8b52"/></linearGradient>
+                        <filter id="hglow" x="-80%" y="-40%" width="260%" height="280%">
+                            <feGaussianBlur stdDeviation="6" result="b"/>
+                            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                        <clipPath id="hfield"><rect x="0" y="0" width="480" height="280"/></clipPath>
+                    </defs>
+
+                    <rect width="480" height="380" fill="#0b1110"/>
+                    <rect width="480" height="380" fill="url(#hg)"/>
+                    <rect width="480" height="380" fill="url(#hgw)"/>
+                    <rect width="480" height="380" fill="url(#hgc)"/>
+                    <rect x=".75" y=".75" width="478.5" height="378.5" fill="none" stroke="#f3efe4" stroke-opacity=".13"/>
+                    <g fill="none" stroke="#f3efe4" stroke-opacity=".28">
+                        <path d="M14 28V14h14M466 14h-14M466 366v-14M14 366v-14" stroke-width="1.2"/>
+                    </g>
+
+                    <g clip-path="url(#hfield)">
+                        <g opacity=".6">
+                            <rect x="66" y="234" width="36" height="48" fill="#ff6f61" opacity=".26" filter="url(#hglow)"/>
+                            <rect x="186" y="234" width="36" height="48" fill="#6ddc8d" opacity=".24" filter="url(#hglow)"/>
+                            <rect x="282" y="234" width="36" height="48" fill="#b57bff" opacity=".26" filter="url(#hglow)"/>
+                            <rect x="378" y="234" width="36" height="48" fill="#ff8b52" opacity=".26" filter="url(#hglow)"/>
+                        </g>
+
+                        <g class="art-float art-float--a">
+                            <rect x="73" y="100" width="22" height="180" rx="4.5" fill="#ff6f61"/>
+                            <rect x="76.5" y="104" width="15" height="17" rx="3" fill="#fff" opacity=".34"/>
+                            <rect x="76.5" y="106" width="15" height="60" rx="4" fill="#fff" opacity=".12"/>
+                        </g>
+                        <g class="art-float art-float--b">
+                            <rect x="145" y="176" width="22" height="62" rx="4.5" fill="#5d9dff"/>
+                            <rect x="148.5" y="180" width="15" height="11" rx="3" fill="#fff" opacity=".32"/>
+                        </g>
+                        <g class="art-float art-float--c">
+                            <rect x="193" y="30" width="22" height="250" rx="4.5" fill="#6ddc8d"/>
+                            <rect x="196.5" y="34" width="15" height="18" rx="3" fill="#fff" opacity=".34"/>
+                            <rect x="196.5" y="36" width="15" height="76" rx="4" fill="#fff" opacity=".12"/>
+                        </g>
+                        <g class="art-float art-float--d">
+                            <rect x="241" y="18" width="22" height="78" rx="4.5" fill="#ffb84d"/>
+                            <rect x="244.5" y="22" width="15" height="12" rx="3" fill="#fff" opacity=".32"/>
+                        </g>
+                        <g class="art-float art-float--e">
+                            <rect x="289" y="84" width="22" height="196" rx="4.5" fill="#b57bff"/>
+                            <rect x="292.5" y="88" width="15" height="18" rx="3" fill="#fff" opacity=".34"/>
+                            <rect x="292.5" y="90" width="15" height="66" rx="4" fill="#fff" opacity=".12"/>
+                        </g>
+                        <g class="art-float art-float--f">
+                            <rect x="337" y="194" width="22" height="54" rx="4.5" fill="#43d6bd"/>
+                            <rect x="340.5" y="198" width="15" height="10" rx="3" fill="#fff" opacity=".32"/>
+                        </g>
+                        <g class="art-float art-float--g">
+                            <rect x="385" y="112" width="22" height="168" rx="4.5" fill="#ff8b52"/>
+                            <rect x="388.5" y="116" width="15" height="17" rx="3" fill="#fff" opacity=".34"/>
+                            <rect x="388.5" y="118" width="15" height="58" rx="4" fill="#fff" opacity=".12"/>
+                        </g>
+
+                        <!-- falling sparks -->
+                        <g fill="#fff3d9">
+                            <circle cx="88" cy="260" r="1.8" opacity=".8"/><circle cx="78" cy="242" r="1.2" opacity=".55"/>
+                            <circle cx="209" cy="252" r="1.6" opacity=".75"/><circle cx="198" cy="238" r="1.1" opacity=".5"/>
+                            <circle cx="304" cy="258" r="1.6" opacity=".7"/><circle cx="318" cy="240" r="1.2" opacity=".5"/>
+                            <circle cx="398" cy="262" r="1.7" opacity=".78"/><circle cx="410" cy="246" r="1.2" opacity=".55"/>
+                        </g>
+
+                        <path d="M24 279.5H456" stroke="#ffe9c9" stroke-opacity=".6" stroke-width="1.4"/>
+                        <rect x="0" y="0" width="480" height="78" fill="url(#hfade)"/>
+
+                        <g font-family="ui-monospace, 'Cascadia Code', Consolas, monospace">
+                            <text x="26" y="30" fill="#f3efe4" fill-opacity=".72" font-size="9.5" letter-spacing="1.8">SOUND LAB / 声音实验室</text>
+                            <text x="454" y="30" text-anchor="end" fill="#ffc66d" font-size="9.5" letter-spacing="1.2">512 KEYS · 25¢</text>
+                            <g transform="translate(26 44)">
+                                <rect width="102" height="22" rx="11" fill="#0b1110" fill-opacity=".72" stroke="#f3efe4" stroke-opacity=".22"/>
+                                <circle cx="13" cy="11" r="3" fill="#6ddc8d"/>
+                                <text x="22" y="14.6" fill="#f3efe4" fill-opacity=".8" font-size="8.6" letter-spacing=".8">LIVE · 4 VOICES</text>
+                            </g>
+                        </g>
+                    </g>
+
+                    <!-- keyboard -->
+                    <g>
+                        <rect x="24" y="280" width="432" height="74" fill="#0b1110"/>
+                        <!-- white keys -->
+                        <g>
+                            <rect x="24" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="48" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="72" y="280" width="24" height="72" fill="url(#khCoral)" filter="url(#hglow)"/>
+                            <rect x="96" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="120" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="144" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="168" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="192" y="280" width="24" height="72" fill="url(#khGreen)" filter="url(#hglow)"/>
+                            <rect x="216" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="240" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="264" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="288" y="280" width="24" height="72" fill="url(#khPurple)" filter="url(#hglow)"/>
+                            <rect x="312" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="336" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="360" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="384" y="280" width="24" height="72" fill="url(#khOrange)" filter="url(#hglow)"/>
+                            <rect x="408" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                            <rect x="432" y="280" width="24" height="72" fill="url(#hwhite)"/>
+                        </g>
+                        <g stroke="#09100e" stroke-opacity=".5" fill="none">
+                            <path d="M48 280v72M72 280v72M96 280v72M120 280v72M144 280v72M168 280v72M192 280v72M216 280v72M240 280v72M264 280v72M288 280v72M312 280v72M336 280v72M360 280v72M384 280v72M408 280v72M432 280v72"/>
+                        </g>
+                        <g fill="#111a17">
+                            <rect x="41" y="280" width="14" height="44" rx="2"/><rect x="65" y="280" width="14" height="44" rx="2"/>
+                            <rect x="113" y="280" width="14" height="44" rx="2"/><rect x="137" y="280" width="14" height="44" rx="2"/><rect x="161" y="280" width="14" height="44" rx="2"/>
+                            <rect x="209" y="280" width="14" height="44" rx="2"/><rect x="233" y="280" width="14" height="44" rx="2"/>
+                            <rect x="281" y="280" width="14" height="44" rx="2"/><rect x="305" y="280" width="14" height="44" rx="2"/><rect x="329" y="280" width="14" height="44" rx="2"/>
+                            <rect x="377" y="280" width="14" height="44" rx="2"/><rect x="401" y="280" width="14" height="44" rx="2"/>
+                            <rect x="425" y="280" width="14" height="44" rx="2"/>
+                        </g>
+                        <g fill="#fff" fill-opacity=".14">
+                            <rect x="43" y="282" width="10" height="1.6"/><rect x="67" y="282" width="10" height="1.6"/><rect x="115" y="282" width="10" height="1.6"/><rect x="139" y="282" width="10" height="1.6"/><rect x="163" y="282" width="10" height="1.6"/>
+                            <rect x="211" y="282" width="10" height="1.6"/><rect x="235" y="282" width="10" height="1.6"/><rect x="283" y="282" width="10" height="1.6"/><rect x="307" y="282" width="10" height="1.6"/><rect x="331" y="282" width="10" height="1.6"/>
+                            <rect x="379" y="282" width="10" height="1.6"/><rect x="403" y="282" width="10" height="1.6"/><rect x="427" y="282" width="10" height="1.6"/>
+                        </g>
+                        <!-- key labels -->
+                        <g font-family="ui-monospace, 'Cascadia Code', Consolas, monospace" font-size="8" font-weight="600" text-anchor="middle">
+                            <text x="36" y="343" fill="#2c2922" fill-opacity=".58">C</text>
+                            <text x="204" y="343" fill="#1d241f" fill-opacity=".76">C</text>
+                            <text x="372" y="343" fill="#2c2922" fill-opacity=".58">C</text>
+                        </g>
+                    </g>
+
+                    <!-- caption strip -->
+                    <rect x="0" y="352" width="480" height="28" fill="#080d0c"/>
+                    <g font-family="ui-monospace, 'Cascadia Code', Consolas, monospace" font-size="8.5" letter-spacing="1">
+                        <text x="24" y="370" fill="#ffc66d">AUDIO → NOTES → KEYS</text>
+                        <text x="456" y="370" text-anchor="end" fill="#f3efe4" fill-opacity=".5">C-1 – G9 · 每八度 48 键</text>
+                    </g>
+                </svg>
+            </div>
+            <figcaption>声音实验室的 512 键钢琴示意 · 实际画面可交互、可上传自己的音频</figcaption>
+        </figure>
+    </section>
+
+    <!-- ── Interactive lab ──────────────────────────────────────────────── -->
+    <section class="lab wrap" id="lab" aria-label="声音实验室工作台">
+        <noscript><p class="noscript">声音实验室的扒谱、下落动画与钢琴合成需要启用 JavaScript。</p></noscript>
+
+        <div class="instrument" id="instrument" data-piano="32">
+            <!-- Piano selector -->
+            <div class="piano-bar">
+                <div class="piano-current">
+                    <p class="eyebrow">INSTRUMENT / 钢琴</p>
+                    <div class="piano-current-copy">
+                        <strong id="pianoTitle">口袋旋律琴</strong>
+                        <span id="pianoTech">半音 · C3–G5</span>
+                    </div>
+                </div>
+                <div class="piano-tabs" role="tablist" aria-label="选择钢琴键数">
+                    <button class="piano-tab is-active" type="button" role="tab" aria-selected="true" data-piano="32">
+                        <span class="pt-main"><span class="pt-num">32</span><span class="pt-unit">键</span></span>
+                        <span class="pt-sub">C3–G5 · 半音</span>
+                    </button>
+                    <button class="piano-tab" type="button" role="tab" aria-selected="false" data-piano="64" tabindex="-1">
+                        <span class="pt-main"><span class="pt-num">64</span><span class="pt-unit">键</span></span>
+                        <span class="pt-sub">B1–D7 · 半音</span>
+                    </button>
+                    <button class="piano-tab" type="button" role="tab" aria-selected="false" data-piano="128" tabindex="-1">
+                        <span class="pt-main"><span class="pt-num">128</span><span class="pt-unit">键</span></span>
+                        <span class="pt-sub">C-1–G9 · MIDI</span>
+                    </button>
+                    <button class="piano-tab" type="button" role="tab" aria-selected="false" data-piano="256" tabindex="-1">
+                        <span class="pt-main"><span class="pt-num">256</span><span class="pt-unit">键</span></span>
+                        <span class="pt-sub">C-1–G9 · 四分音</span>
+                    </button>
+                    <button class="piano-tab" type="button" role="tab" aria-selected="false" data-piano="512" tabindex="-1">
+                        <span class="pt-main"><span class="pt-num">512</span><span class="pt-unit">键</span></span>
+                        <span class="pt-sub">C-1–G9 · 八分音</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="instrument-body">
+                <div class="stage-wrap">
+                    <div class="stage" id="stage">
+                        <canvas id="roll" class="roll-canvas" role="img" aria-label="钢琴卷帘：色块从上方落向琴键"></canvas>
+
+                        <div class="stage-hud">
+                            <div class="track-card">
+                                <span class="track-kicker" id="trackKicker">LOADING</span>
+                                <strong class="track-title" id="trackTitle">正在准备示例…</strong>
+                                <span class="track-sub" id="trackSub">内置示例 · 晨光练习曲</span>
+                            </div>
+                            <div class="stage-pills">
+                                <span class="pill" id="pianoPill">32 键 · C3–G5</span>
+                                <span class="pill pill--now" id="nowPill" hidden>♪ —</span>
+                            </div>
+                        </div>
+
+                        <div class="stage-loading" id="stageLoading">
+                            <div class="loader" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                            <strong id="loadingTitle">正在拆解声音…</strong>
+                            <span id="loadingSub">读取示例音频</span>
+                        </div>
+
+                        <div class="stage-empty" id="stageEmpty" hidden>
+                            <span class="empty-mark" aria-hidden="true">∿</span>
+                            <strong id="emptyTitle">这里还没有声音</strong>
+                            <span id="emptyText">上传一段音频，或从右侧选一首示例。</span>
+                        </div>
+
+                        <button class="big-play" id="bigPlay" type="button" hidden aria-label="播放演奏">
+                            <span class="big-play-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg>
+                            </span>
+                            <span class="big-play-copy"><strong id="bigPlayLabel">播放演奏</strong><small>SPACE 播放 / 暂停</small></span>
+                        </button>
+
+                        <div class="stage-toast" id="stageToast" role="status" aria-live="polite" hidden></div>
+                        <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+                    </div>
+
+                    <div class="window-bar" id="windowBar" hidden>
+                        <button class="follow-btn is-on" id="followBtn" type="button" aria-pressed="true"><i aria-hidden="true"></i>跟随音符</button>
+                        <input class="window-range" id="windowRange" type="range" min="0" max="1000" step="1" value="500" aria-label="横向移动可见音域">
+                        <span class="window-info" id="windowInfo">键窗</span>
+                    </div>
+
+                    <div class="transport" role="group" aria-label="播放控制">
+                        <button class="t-btn t-play" id="playBtn" type="button" aria-label="播放">
+                            <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+                            <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1" fill="currentColor"/></svg>
+                        </button>
+                        <button class="t-btn" id="restartBtn" type="button" aria-label="从头开始" title="从头开始">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13M19 6.5v11l-9.5-5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <span class="t-time" id="timeNow">0:00.0</span>
+                        <div class="t-progress">
+                            <div class="t-track" aria-hidden="true"><i id="seekFill"></i></div>
+                            <input class="t-seek" id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
+                        </div>
+                        <span class="t-time t-time--total" id="timeTotal">0:00</span>
+                        <div class="t-mix">
+                            <button class="mix-chip" id="origToggle" type="button" aria-pressed="false" title="把上传的原声与钢琴叠在一起"><i aria-hidden="true"></i><span>叠加原声</span></button>
+                            <label class="t-vol" title="钢琴音量">
+                                <span aria-hidden="true">音量</span>
+                                <input id="pianoVol" type="range" min="0" max="100" step="1" value="85" aria-label="钢琴音量">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="console" aria-label="音源与分析设置">
+                    <section class="console-block">
+                        <header class="console-head">
+                            <p class="eyebrow">SOURCE / 音源</p>
+                            <span class="console-meta" id="sourceMeta">4 段内置示例</span>
+                        </header>
+                        <div class="sample-list" id="sampleList" aria-label="内置示例音频"></div>
+                        <label class="upload" id="uploadZone" for="fileInput">
+                            <input id="fileInput" class="sr-only" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.webm">
+                            <span class="upload-icon" aria-hidden="true">↑</span>
+                            <span class="upload-copy"><strong>上传一段音频</strong><small>拖进页面也行 · MP3 / WAV / M4A / OGG · ≤ 60 MB</small></span>
+                            <span class="upload-cta" aria-hidden="true">选择</span>
+                        </label>
+                    </section>
+
+                    <section class="console-block">
+                        <header class="console-head">
+                            <p class="eyebrow">ANALYSIS / 扒谱</p>
+                            <span class="console-meta console-meta--badge" id="analysisBadge">标准</span>
+                        </header>
+                        <div class="setting-row">
+                            <div class="setting-label"><label for="sensitivity">灵敏度</label><output id="sensitivityOut" for="sensitivity">50%</output></div>
+                            <input id="sensitivity" type="range" min="20" max="85" step="1" value="50">
+                            <div class="setting-scale"><span>严格 · 只留清楚的音</span><span>宽松 · 接住轻音</span></div>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label"><label for="polyphony">复音上限</label><output id="polyphonyOut" for="polyphony">6 声部</output></div>
+                            <input id="polyphony" type="range" min="1" max="8" step="1" value="6">
+                            <div class="setting-scale"><span>单音旋律</span><span>和弦齐鸣</span></div>
+                        </div>
+                        <button class="reanalyze" id="reanalyzeBtn" type="button">
+                            <span>应用设置并重新扒谱</span>
+                            <span class="reanalyze-arrow" aria-hidden="true">↻</span>
+                        </button>
+                        <p class="console-note">灵敏度越高，越容易接住轻的音，也越容易把泛音误认成独立音符。</p>
+                    </section>
+
+                    <section class="console-block console-stats">
+                        <header class="console-head">
+                            <p class="eyebrow">READOUT / 读数</p>
+                            <span class="console-meta" id="statQuality">—</span>
+                        </header>
+                        <dl class="stats-grid">
+                            <div><dt>落下音符</dt><dd id="statNotes">—</dd></div>
+                            <div><dt>用到琴键</dt><dd id="statKeys">—</dd></div>
+                            <div><dt>估计速度</dt><dd id="statBpm">—</dd></div>
+                            <div><dt>声音跨度</dt><dd id="statRange">—</dd></div>
+                        </dl>
+                        <p class="console-note console-note--foot" id="statFoot">分析在本机浏览器完成，音频不会上传到任何服务器。</p>
+                    </section>
+                </aside>
+            </div>
+        </div>
+        <p class="lab-footnote" id="labFootnote">当前：口袋旋律琴 · 超出 C3–G5 的音按八度折返，保证旋律仍然落在键上。</p>
+    </section>
+
+    <!-- ── Notes ────────────────────────────────────────────────────────── -->
+    <section class="notes wrap" id="notes" aria-labelledby="notes-title">
+        <header class="notes-head">
+            <div>
+                <p class="kicker">HOW IT LISTENS <span>/</span> 原理札记</p>
+                <h2 id="notes-title">它没有魔法，<br>只是听得比较仔细。</h2>
+            </div>
+            <p class="notes-intro">整条流水线都跑在浏览器里：先把声音拆成时间—频率的薄片，再从每一片里挑出同时发声的音，最后把连续的帧缝成色块。没有云端模型，也没有把你的音频发去任何地方。</p>
+        </header>
+
+        <ol class="step-grid">
+            <li class="step-card">
+                <div class="step-top"><span class="step-num">01</span><span class="step-en">SPECTRUM</span></div>
+                <h3>把波形切成薄片</h3>
+                <p>音频先混成单声道并重采样到 22.05 kHz。每 23 毫秒取一帧 4096 点的 Hann 窗做 FFT——约 5.4 Hz 的频率分辨率，既能看清低音，也来得及追上八分音符。</p>
+                <div class="step-art step-art--bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </li>
+            <li class="step-card">
+                <div class="step-top"><span class="step-num">02</span><span class="step-en">MATCHING PURSUIT</span></div>
+                <h3>一次只挑最像的音</h3>
+                <p>在 A0–D♯8 的乐音区里铺一张 1/4 音网格（361 个候选）。每个候选按谐波加权求和，选出最强的那个，再从频谱里减去它的谐波主瓣——重复最多 8 次，就得到这一帧同时发声的几个音。</p>
+                <div class="step-art step-art--stripes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </li>
+            <li class="step-card">
+                <div class="step-top"><span class="step-num">03</span><span class="step-en">TRACKING</span></div>
+                <h3>把帧缝成音符</h3>
+                <p>频谱通量负责找起音，让色块踩在鼓点上；同一音高连续出现就连成一条。若旧音还没消失、新的一击又让它的低次谐波能量突然抬高，就切成两个色块——同音反复不会被吞掉。</p>
+                <div class="step-art step-art--blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </li>
+            <li class="step-card">
+                <div class="step-top"><span class="step-num">04</span><span class="step-en">FIVE KEYBOARDS</span></div>
+                <h3>落到五架琴上</h3>
+                <p>扒谱结果是与琴键无关的连续音高，同一份结果可以立刻重映射到五架琴。128 键就是 MIDI 0–127；256 与 512 键把每个半音再切成两格、四格，用微小的键距换微分音精度。</p>
+                <div class="step-art step-art--meters" aria-hidden="true"><span><b style="--w:16%">32</b><em>2.7 八度</em></span><span><b style="--w:34%">64</b><em>5.3 八度</em></span><span><b style="--w:68%">128</b><em>10.7 八度 · 半音</em></span><span><b style="--w:88%">256</b><em>10.7 八度 · 50¢</em></span><span><b style="--w:100%">512</b><em>10.7 八度 · 25¢</em></span></div>
+            </li>
+        </ol>
+
+        <div class="keyboard-table-wrap">
+            <div class="keyboard-table-head">
+                <h3>五架钢琴，各自怎么接音</h3>
+                <p>32 与 64 键负责把旋律收进小音域；128 键是完整的标准 MIDI 音域；256 与 512 键保持 C-1–G9 的音域不变，把分辨率推向四分音与八分音。</p>
+            </div>
+            <div class="table-scroll">
+                <table class="keyboard-table">
+                    <thead>
+                        <tr><th scope="col">键数</th><th scope="col">音域</th><th scope="col">每半音</th><th scope="col">布局</th><th scope="col">音域外的音</th><th scope="col">适合听什么</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row"><span class="t-num">32</span> 键</th><td>C3–G5</td><td>1 键 · 半音</td><td>实体黑白键</td><td>按八度折返</td><td>单线旋律、童谣、哼唱</td></tr>
+                        <tr><th scope="row"><span class="t-num">64</span> 键</th><td>B1–D7</td><td>1 键 · 半音</td><td>实体黑白键</td><td>按八度折返</td><td>旋律 + 低音伴奏</td></tr>
+                        <tr><th scope="row"><span class="t-num">128</span> 键</th><td>C-1–G9</td><td>1 键 · 半音</td><td>实体黑白键</td><td>截到 MIDI 0–127</td><td>完整钢琴曲、多声部</td></tr>
+                        <tr><th scope="row"><span class="t-num">256</span> 键</th><td>C-1–G9 +50¢</td><td>2 键 · 四分音</td><td>等宽微音键列</td><td>就近落到 50¢ 网格</td><td>跑调人声、滑音、微分音</td></tr>
+                        <tr><th scope="row"><span class="t-num">512</span> 键</th><td>C-1–G9 +75¢</td><td>4 键 · 八分音</td><td>等宽微音键列</td><td>就近落到 25¢ 网格</td><td>微分音阶、细颤音、实验音色</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="notes-callouts">
+            <article class="callout callout--dark">
+                <p class="eyebrow">WHY 256 / 512?</p>
+                <h3>为什么大琴是「微分音钢琴」？</h3>
+                <p>如果 256、512 键也按半音一路排下去，音域会冲出人耳：要么低到听不见，要么高到只剩泛音。所以我们让它们守住同一段 C-1–G9，把多出来的键用在半音之间——256 键每八度 24 键（50 音分），512 键每八度 48 键（25 音分）。所有键都落在可听范围内，跑调与微分音也终于有地方落键。</p>
+            </article>
+            <article class="callout">
+                <p class="eyebrow">HONEST LIMITS</p>
+                <h3>它不是万能扒谱器</h3>
+                <p>密集的鼓、失真吉他、混响与人声合唱会让频谱变糊；重叠的泛音也可能被误认成多出来的音。这里的做法是「听清楚主旋律与主要伴奏」，所以内置示例都是干净的合成钢琴。上传真实歌曲时，把灵敏度调低一点、复音上限调到 3–5，通常会更干净。上传的音频只会在你的浏览器里解码，刷新即消失。</p>
+            </article>
+        </div>
+    </section>
+</main>
+
+<footer class="site-foot wrap">
+    <span>© 2026 JustALab</span>
+    <span class="foot-note">Sound Lab · 本机扒谱 · 内置示例为程序合成音频</span>
+    <span>
+        <a href="https://justpureh2o.cn/" rel="noopener noreferrer">JustPureH2O</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a href="https://github.com/JustPureH2O/JustALab" rel="noopener noreferrer">GitHub</a>
+    </span>
+</footer>
+
+<div class="drop-veil" id="dropVeil" hidden aria-hidden="true">
+    <div class="drop-card"><span>↓</span><strong>松开鼠标，把声音放进来</strong><small>支持 MP3 / WAV / M4A / OGG · 不超过 60 MB</small></div>
+</div>
+</body>
+</html>

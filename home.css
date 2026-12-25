@@ -421,6 +421,15 @@ a {
     background-size: cover;
 }
 
+/* Sound Lab — falling glass blocks over a mini keyboard. */
+.visual--sound {
+    background-color: #0b1110;
+    background-image: url("assets/sound-lab-cover.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
 /* Daily Case — case file, logic grid and a question mark. */
 .visual--daily {
     background-color: #151b1d;
